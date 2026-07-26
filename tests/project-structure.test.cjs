@@ -63,7 +63,7 @@ test('project uses a 1080 x 1920 adaptive portrait design resolution', () => {
 test('all runtime JSON and art resources were imported into the resources bundle', () => {
     const artDirectory = path.join(projectRoot, 'assets', 'resources', 'art');
     const pngFiles = fs.readdirSync(artDirectory).filter((name) => name.endsWith('.png'));
-    assert.equal(pngFiles.length, 61);
+    assert.equal(pngFiles.length, 60);
     assert.ok(pngFiles.includes('button-undo.png'));
     for (let index = 1; index <= 12; index += 1) {
         assert.ok(pngFiles.includes(`grass-tile-${index}.png`));
@@ -227,7 +227,7 @@ test('board item prefabs exist for each character type', () => {
     assert.match(factory, /optional prefab missing/);
 });
 
-test('Main scene owns runtime UI prefabs and scene-level presentation nodes', () => {
+test('Main scene owns layer nodes; ViewManager owns UI prefab catalog', () => {
     const scene = JSON.parse(fs.readFileSync(
         path.join(projectRoot, 'assets', 'scenes', 'Main.scene'),
         'utf8',
@@ -237,16 +237,18 @@ test('Main scene owns runtime UI prefabs and scene-level presentation nodes', ()
         path.join(projectRoot, 'assets', 'game', 'scripts', 'ui', 'UiLayerManager.ts'),
         'utf8',
     );
+    const viewManager = fs.readFileSync(
+        path.join(projectRoot, 'assets', 'game', 'scripts', 'ui', 'ViewManager.ts'),
+        'utf8',
+    );
     const gameApp = fs.readFileSync(
         path.join(projectRoot, 'assets', 'game', 'scripts', 'ui', 'GameApp.ts'),
         'utf8',
     );
-    ['101', '102', '104', '105', '106'].forEach((suffix) => {
-        assert.match(serialized, new RegExp(`7445eaf4-7ad4-4e42-8ec2-1f10d494d${suffix}`));
-    });
-    assert.doesNotMatch(serialized, /7445eaf4-7ad4-4e42-8ec2-1f10d494d103/);
-    assert.match(serialized, /"uiMainRoot"/);
-    assert.match(serialized, /"uiMainPrefab"/);
+    assert.doesNotMatch(serialized, /"uiMainPrefab"/);
+    assert.doesNotMatch(serialized, /"uiGamePrefab"/);
+    assert.doesNotMatch(gameApp, /@property\(Prefab\)/);
+    assert.doesNotMatch(gameApp, /uiMainPrefab|uiGamePrefab|uiGuidePrefab|uiEditorPrefab|uiResultModalPrefab/);
     const canvas = scene.find((item) => item.__type__ === 'cc.Node' && item._name === 'Canvas');
     const childNames = canvas._children.map((child) => scene[child.__id__]._name);
     assert.equal(childNames[0], 'Background');
@@ -255,16 +257,22 @@ test('Main scene owns runtime UI prefabs and scene-level presentation nodes', ()
     assert.match(manager, /showPrefab\(\s*level: UiLayerLevel/);
     assert.match(manager, /showPersistent\(/);
     assert.match(manager, /registerPersistent\(/);
-    assert.match(gameApp, /showScreenPrefab\(this\.uiGamePrefab, 'UIGame'\)/);
-    assert.match(gameApp, /uiResultModalPrefab/);
-    assert.match(gameApp, /uiMainRoot/);
-    assert.match(gameApp, /uiMainPrefab/);
-    assert.match(gameApp, /showPersistent\(/);
-    assert.match(gameApp, /instantiate\(this\.uiMainPrefab\)/);
+    assert.match(viewManager, /VIEW_CATALOG/);
+    assert.match(viewManager, /sceneResident:\s*true/);
+    assert.match(viewManager, /ui\/screens\/UIGame/);
+    assert.match(viewManager, /ui\/popups\/UIResultModal/);
+    assert.match(viewManager, /public async load\(\)/);
+    assert.match(viewManager, /public show\(/);
+    assert.doesNotMatch(viewManager, /ui\/screens\/UIMain/);
+    assert.match(viewManager, /prepareMainScreen/);
+    assert.doesNotMatch(viewManager, /instantiate\(/);
+    assert.match(gameApp, /ViewManager/);
+    assert.match(gameApp, /this\.views\.load\(\)/);
+    assert.match(gameApp, /this\.views\.show\(/);
+    assert.match(gameApp, /showView\('UIGame'\)/);
     assert.match(gameApp, /viewLayer/);
     assert.match(gameApp, /popLayer/);
     assert.match(gameApp, /guideLayer/);
-    // UIMain may be scene-resident or created once at boot; View layer must exist.
     const viewNode = scene.find((item) => item.__type__ === 'cc.Node' && item._name === 'View');
     assert.ok(viewNode, 'Canvas should contain View layer');
 });
@@ -288,7 +296,7 @@ test('loading transition is globally callable with queued async operations', () 
     assert.match(gameApp, /private async transitionToLevel[\s\S]*LoadingTransition\.run/);
 });
 
-test('every level entry uses the cloud transition and static terrain keeps a cell background', () => {
+test('every level entry uses the cloud transition and cells use grass tiles only', () => {
     const gameApp = fs.readFileSync(
         path.join(projectRoot, 'assets', 'game', 'scripts', 'ui', 'GameApp.ts'),
         'utf8',
@@ -300,7 +308,8 @@ test('every level entry uses the cloud transition and static terrain keeps a cel
     assert.match(gameApp, /private async resetLevel\(\): Promise<void>[\s\S]*await this\.transitionToLevel\(this\.currentLevel\)/);
     assert.match(gameApp, /private async startMainGame\(\): Promise<void>[\s\S]*await this\.transitionToLevel\(this\.currentLevel\)/);
     assert.match(gameApp, /private async playEditorLevel\([\s\S]*await this\.transitionToLevel\(this\.currentLevel\)/);
-    assert.match(boardView, /kind === 'trap' \|\| kind === 'village' \|\| kind === 'obstacle'/);
+    assert.match(boardView, /this\.createGrassTile\(cell, row, col\)/);
+    assert.doesNotMatch(boardView, /decorateCell|usesStaticCellBackground|cellFill\(/);
     assert.match(boardView, /obstacle\?\.id \?\? box\?\.id \?\? trap\?\.id \?\? village\?\.id \?\? 0/);
     assert.doesNotMatch(boardView, /const tileId = state\.level\.map\[row\]\?\.\[col\] \?\? 0/);
     assert.match(boardView, /this\.items\.spawn\(/);
@@ -425,7 +434,7 @@ test('prefab UI panels and commands use dedicated sprite assets', () => {
     const expectedByPrefab = {
         'screens/UIMain': ['StartButton', 'EditorButton'],
         'screens/UIGame': ['TopPanel', 'SeasonBar', 'SheepStatus', 'GoalStatus', 'WolfStatus', 'MessageBar'],
-        'screens/UIEditor': ['Header', 'SizeBar', 'GoalMinus', 'GoalPlus', 'MoveObstacleToggle', 'ResizeMap', 'ClearButton', 'PlayButton', 'SaveButton', 'EditorTabs', 'EditorMessage'],
+        'screens/UIEditor': ['Header', 'SizeBar', 'GoalMinus', 'GoalPlus', 'ResizeMap', 'ClearButton', 'PlayButton', 'SaveButton', 'EditorTabs', 'EditorMessage'],
         'screens/UIGuide': ['GuideShadeTop', 'GuideShadeBottom', 'GuideShadeLeft', 'GuideShadeRight', 'GuideDialog', 'GuideGrandpa'],
         'popups/UIResultModal': ['ModalShade', 'ModalPanel'],
     };
@@ -517,4 +526,38 @@ test('board swipe completion handles touches released outside the screen', () =>
     assert.match(boardView, /const finishSwipe = \(event: EventTouch\): void =>/);
     assert.match(boardView, /TOUCH_END, finishSwipe/);
     assert.match(boardView, /TOUCH_CANCEL, finishSwipe/);
+});
+
+test('board move controls listen for keyboard arrow keys', () => {
+    const boardView = fs.readFileSync(
+        path.join(projectRoot, 'assets', 'game', 'scripts', 'presentation', 'BoardView.ts'),
+        'utf8',
+    );
+    assert.match(boardView, /Input\.EventType\.KEY_DOWN/);
+    assert.match(boardView, /KeyCode\.ARROW_UP/);
+    assert.match(boardView, /KeyCode\.ARROW_DOWN/);
+    assert.match(boardView, /KeyCode\.ARROW_LEFT/);
+    assert.match(boardView, /KeyCode\.ARROW_RIGHT/);
+    assert.match(boardView, /public dispose\(\): void/);
+});
+
+test('result modal uses dedicated win and lose hero art', () => {
+    const assetCatalog = fs.readFileSync(
+        path.join(projectRoot, 'assets', 'game', 'scripts', 'presentation', 'AssetCatalog.ts'),
+        'utf8',
+    );
+    const gameApp = fs.readFileSync(
+        path.join(projectRoot, 'assets', 'game', 'scripts', 'ui', 'GameApp.ts'),
+        'utf8',
+    );
+    const resultLogic = fs.readFileSync(
+        path.join(projectRoot, 'assets', 'game', 'scripts', 'ui', 'popups', 'ResultModalLogic.ts'),
+        'utf8',
+    );
+    assert.match(assetCatalog, /heroWin:\s*'hero-win'/);
+    assert.match(assetCatalog, /heroLose:\s*'hero-lose'/);
+    assert.ok(fs.existsSync(path.join(projectRoot, 'assets', 'resources', 'art', 'hero-win.png')));
+    assert.ok(fs.existsSync(path.join(projectRoot, 'assets', 'resources', 'art', 'hero-lose.png')));
+    assert.match(gameApp, /status === 'lose' \? 'heroLose' : 'heroWin'/);
+    assert.doesNotMatch(resultLogic, /ResultOutcome|outcome:|heroWin|heroLose/);
 });

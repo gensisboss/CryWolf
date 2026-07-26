@@ -26,6 +26,10 @@ export class SlideMinimapView {
         this.draw();
     }
 
+    public get root(): Node {
+        return this.node;
+    }
+
     public update(state: GameState, origin: ViewportOrigin): void {
         this.state = state;
         this.origin = origin;

@@ -1,7 +1,11 @@
 import {
     Color,
+    EventKeyboard,
     EventTouch,
     Graphics,
+    input,
+    Input,
+    KeyCode,
     Mask,
     Node,
     tween,
@@ -10,13 +14,20 @@ import {
     Vec2,
     Vec3,
 } from 'cc';
-import { getTileKind, type TileKind } from '../domain/EntityCatalog';
+import { getTileKind, getVariantIndex } from '../domain/EntityCatalog';
 import { Direction, Entity, GameState, TurnResolution } from '../domain/GameTypes';
 import { AssetCatalog } from './AssetCatalog';
 import { BoardItemFactory } from '../ui/items/BoardItemFactory';
 import { createPanel, createSprite, createUiNode, drawPanel } from '../ui/UiFactory';
 import { SlideMinimapView } from './SlideMinimapView';
 import { chooseFollowSheep, clampViewport, positionAlongMovement, viewportAround, viewportAroundContinuous, ViewportOrigin, VIEWPORT_SIZE } from '../domain/ViewportRules';
+
+const KEY_DIRECTIONS: Partial<Record<KeyCode, Direction>> = {
+    [KeyCode.ARROW_UP]: 'up',
+    [KeyCode.ARROW_DOWN]: 'down',
+    [KeyCode.ARROW_LEFT]: 'left',
+    [KeyCode.ARROW_RIGHT]: 'right',
+};
 
 interface BoardViewOptions {
     width: number;
@@ -41,6 +52,7 @@ export class BoardView {
     private visualViewport: ViewportOrigin = { row: 0, col: 0 };
     private viewportInitialized = false;
     private minimap: SlideMinimapView | null = null;
+    private keyboardBound = false;
 
     public constructor(
         parent: Node,
@@ -129,19 +141,14 @@ export class BoardView {
                 const tileId = this.options.editorMode
                     ? state.level.map[row]?.[col] ?? 0
                     : obstacle?.id ?? box?.id ?? trap?.id ?? village?.id ?? 0;
-                const kind = getTileKind(tileId);
-                const fill = this.cellFill(row, col, tileId);
+                const fill = this.grassFill(row, col);
                 const cell = createPanel(boardPanel, `Cell-${row}-${col}`, this.cellSize, this.cellSize, position.x, position.y, {
                     fill,
                     stroke: new Color(229, 231, 165, 76),
                     lineWidth: 1,
                     radius: 1,
                 });
-                if (this.usesStaticCellBackground(kind)) {
-                    this.decorateCell(cell, row, col, fill);
-                } else {
-                    this.createGrassTile(cell, row, col);
-                }
+                this.createGrassTile(cell, row, col);
                 this.cellNodes.set(key, cell);
                 if (this.options.onCellPress) {
                     cell.on(Node.EventType.TOUCH_END, (event: EventTouch) => {
@@ -315,30 +322,6 @@ export class BoardView {
         graphics.fill();
     }
 
-    private decorateCell(node: Node, row: number, col: number, fill: Color): void {
-        const graphics = node.getComponent(Graphics);
-        if (!graphics || this.cellSize < 28) return;
-        const seed = (row * 17 + col * 31) % 11;
-        const half = this.cellSize / 2;
-        graphics.fillColor = new Color(
-            Math.min(255, fill.r + 34),
-            Math.min(255, fill.g + 38),
-            Math.min(255, fill.b + 22),
-            72,
-        );
-        graphics.rect(-half + 6 + seed, half - 9, 7, 2);
-        graphics.rect(half - 11, -half + 7 + (seed % 5), 3, 3);
-        graphics.fill();
-        graphics.fillColor = new Color(
-            Math.max(0, fill.r - 42),
-            Math.max(0, fill.g - 38),
-            Math.max(0, fill.b - 26),
-            52,
-        );
-        graphics.rect(-half + 5, -half + 6 + (seed % 7), 5, 2);
-        graphics.fill();
-    }
-
     public async animateRestore(target: GameState): Promise<void> {
         if (!this.state) return;
         const targetEntities = new Map(
@@ -381,6 +364,15 @@ export class BoardView {
         return this.cellSize;
     }
 
+    public getMinimapNode(): Node | null {
+        return this.minimap?.root ?? null;
+    }
+
+    public resolveGuideTarget(name: string): Node | null {
+        if (name === 'minimap') return this.getMinimapNode();
+        return null;
+    }
+
     public updateEditorCell(row: number, col: number, id: number, state: GameState): void {
         if (!this.options.editorMode) return;
         this.state = state;
@@ -388,19 +380,14 @@ export class BoardView {
         if (!cell) return;
         cell.getChildByName('EditorCellArt')?.destroy();
         cell.getChildByName('GrassTile')?.destroy();
-        const fill = this.cellFill(row, col, id);
+        const fill = this.grassFill(row, col);
         drawPanel(cell, this.cellSize, this.cellSize, {
             fill,
             stroke: new Color(229, 231, 165, 76),
             lineWidth: 1,
             radius: 1,
         });
-        const kind = getTileKind(id);
-        if (this.usesStaticCellBackground(kind)) {
-            this.decorateCell(cell, row, col, fill);
-        } else {
-            this.createGrassTile(cell, row, col);
-        }
+        this.createGrassTile(cell, row, col);
         if (id !== 0) this.createEditorCellArt(cell, id);
     }
 
@@ -410,27 +397,26 @@ export class BoardView {
     }
 
     private createEditorCellArt(cell: Node, id: number): void {
-        this.items.spawn(cell, id, 'EditorCellArt', this.cellSize * 0.9, this.cellSize * 0.9, 0, 0);
+        let size = this.cellSize * 0.9;
+        if (this.isFullCellObstacle(id)) size = this.cellSize;
+        else if (getTileKind(id) === 'obstacle' && getVariantIndex(id) === 1) size = this.cellSize * 0.95;
+        this.items.spawn(cell, id, 'EditorCellArt', size, size, 0, 0);
     }
 
-    private cellFill(row: number, col: number, id: number): Color {
-        const grassVariant = (row + col) % 2 === 0
+    private isFullCellObstacle(id: number): boolean {
+        // 仅水地块铺满格子
+        return getTileKind(id) === 'obstacle' && getVariantIndex(id) === 0;
+    }
+
+    private grassFill(row: number, col: number): Color {
+        return (row + col) % 2 === 0
             ? new Color(126, 181, 91, 250)
             : new Color(116, 170, 82, 250);
-        const kind = getTileKind(id);
-        if (kind === 'obstacle') return new Color(116, 88, 49, 250);
-        if (kind === 'trap') return new Color(155, 76, 61, 250);
-        if (kind === 'village') return new Color(155, 135, 73, 250);
-        return grassVariant;
-    }
-
-    private usesStaticCellBackground(kind: TileKind): boolean {
-        return kind === 'trap' || kind === 'village' || kind === 'obstacle';
     }
 
     private createActor(parent: Node, entity: Entity, state: GameState): void {
         const position = this.positionFor(entity.row, entity.col, state);
-        const size = entity.kind === 'obstacle' || entity.kind === 'box' ? this.cellSize * 0.86 : this.cellSize * 0.9;
+        const size = this.actorSize(entity);
         const node = this.items.spawn(
             parent,
             entity.id,
@@ -442,6 +428,20 @@ export class BoardView {
         );
         if (!node) return;
         this.actorNodes.set(entity.key, node);
+    }
+
+    private actorSize(entity: Entity): number {
+        // 仅水地块铺满格子；树丛略放大；其他障碍/箱子略缩小以便露出格线。
+        if (entity.kind === 'obstacle' && getVariantIndex(entity.id) === 0) return this.cellSize;
+        if (entity.kind === 'obstacle' && getVariantIndex(entity.id) === 1) return this.cellSize * 0.95;
+        if (entity.kind === 'obstacle' || entity.kind === 'box') return this.cellSize * 0.86;
+        return this.cellSize * 0.9;
+    }
+
+    public dispose(): void {
+        if (!this.keyboardBound) return;
+        input.off(Input.EventType.KEY_DOWN, this.onKeyDown, this);
+        this.keyboardBound = false;
     }
 
     private bindInput(): void {
@@ -463,6 +463,14 @@ export class BoardView {
         };
         this.frame.on(Node.EventType.TOUCH_END, finishSwipe);
         this.frame.on(Node.EventType.TOUCH_CANCEL, finishSwipe);
+        input.on(Input.EventType.KEY_DOWN, this.onKeyDown, this);
+        this.keyboardBound = true;
+    }
+
+    private onKeyDown(event: EventKeyboard): void {
+        const direction = KEY_DIRECTIONS[event.keyCode];
+        if (!direction) return;
+        this.options.onSwipe?.(direction);
     }
 
     private positionFor(row: number, col: number, state: GameState): Vec3 {

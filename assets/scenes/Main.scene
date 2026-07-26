@@ -867,27 +867,6 @@
     },
     "_enabled": true,
     "__prefab": null,
-    "uiMainRoot": null,
-    "uiMainPrefab": {
-      "__uuid__": "7445eaf4-7ad4-4e42-8ec2-1f10d494d101",
-      "__expectedType__": "cc.Prefab"
-    },
-    "uiGamePrefab": {
-      "__uuid__": "7445eaf4-7ad4-4e42-8ec2-1f10d494d102",
-      "__expectedType__": "cc.Prefab"
-    },
-    "uiGuidePrefab": {
-      "__uuid__": "7445eaf4-7ad4-4e42-8ec2-1f10d494d104",
-      "__expectedType__": "cc.Prefab"
-    },
-    "uiEditorPrefab": {
-      "__uuid__": "7445eaf4-7ad4-4e42-8ec2-1f10d494d105",
-      "__expectedType__": "cc.Prefab"
-    },
-    "uiResultModalPrefab": {
-      "__uuid__": "7445eaf4-7ad4-4e42-8ec2-1f10d494d106",
-      "__expectedType__": "cc.Prefab"
-    },
     "viewLayer": {
       "__id__": 9
     },
@@ -900,6 +879,7 @@
     "transitionCloud": {
       "__id__": 23
     },
+    "limitLevelJumpByMaxCompleted": false,
     "_id": "b9v7aT10pLZIBqpUnmM8xK"
   },
   {

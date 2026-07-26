@@ -24,17 +24,24 @@ function normalizeGuides(source: unknown): GuideDefinition[] {
         const candidate = item as {
             level?: unknown;
             lines?: unknown;
-            highlight?: { row?: unknown; col?: unknown };
+            highlight?: { row?: unknown; col?: unknown; target?: unknown };
+            target?: unknown;
         };
         const level = Math.floor(Number(candidate.level));
         const lines = Array.isArray(candidate.lines)
             ? candidate.lines.map((line) => String(line ?? '').trim()).filter(Boolean)
             : [];
+        if (!Number.isFinite(level) || level < 1 || lines.length === 0) return [];
+
+        const targetName = String(candidate.highlight?.target ?? candidate.target ?? '').trim();
+        if (targetName === 'minimap') {
+            return [{ level, lines, highlight: { type: 'target', name: 'minimap' } }];
+        }
+
         const row = Math.floor(Number(candidate.highlight?.row));
         const col = Math.floor(Number(candidate.highlight?.col));
-        if (!Number.isFinite(level) || level < 1 || lines.length === 0) return [];
         if (!Number.isFinite(row) || !Number.isFinite(col) || row < 0 || col < 0) return [];
-        return [{ level, lines, highlight: { row, col } }];
+        return [{ level, lines, highlight: { type: 'cell', row, col } }];
     });
 }
 

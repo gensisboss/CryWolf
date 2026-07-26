@@ -2,12 +2,9 @@ import {
     _decorator,
     Color,
     Component,
-    instantiate,
     Node,
-    Prefab,
     profiler,
     ResolutionPolicy,
-    resources,
     screen,
     UITransform,
     view,
@@ -19,7 +16,6 @@ import { AssetCatalog } from '../presentation/AssetCatalog';
 import { BoardView } from '../presentation/BoardView';
 import { ProgressStore } from '../storage/ProgressStore';
 import { createLabel, createPanel, createUiNode } from './UiFactory';
-import { UiLayerManager } from './UiLayerManager';
 import { SoundManager } from './SoundManager';
 import { LoadingTransition } from './LoadingTransition';
 import { BoardItemFactory } from './items/BoardItemFactory';
@@ -34,6 +30,7 @@ import { ResultModalLogic } from './popups/ResultModalLogic';
 import { GuideScreenUI } from './screens/GuideScreenUI';
 import { GuideScreenLogic } from './screens/GuideScreenLogic';
 import { UiLayerLevel } from './core/UiLayerLevel';
+import { ViewManager } from './ViewManager';
 
 const DESIGN_WIDTH = 1080;
 const DESIGN_HEIGHT = 1920;
@@ -52,23 +49,20 @@ const DIRECTION_LABELS: Record<Direction, string> = {
 
 @ccclass('GameApp')
 export class GameApp extends Component {
-    @property(Node) private uiMainRoot: Node | null = null;
-    @property(Prefab) private uiMainPrefab: Prefab | null = null;
-    @property(Prefab) private uiGamePrefab: Prefab | null = null;
-    @property(Prefab) private uiGuidePrefab: Prefab | null = null;
-    @property(Prefab) private uiEditorPrefab: Prefab | null = null;
-    @property(Prefab) private uiResultModalPrefab: Prefab | null = null;
     @property(Node) private viewLayer: Node | null = null;
     @property(Node) private popLayer: Node | null = null;
     @property(Node) private guideLayer: Node | null = null;
     @property(Node) private transitionCloud: Node | null = null;
+    /** 为 true 时，下一关跳转受最大通关数限制；为 false 时可自由跳关。 */
+    @property
+    private limitLevelJumpByMaxCompleted = true;
 
     private readonly assets = new AssetCatalog();
     private readonly repository = new GameDataRepository();
     private readonly store = new ProgressStore();
     private readonly items = new BoardItemFactory(this.assets);
 
-    private uiLayers!: UiLayerManager;
+    private views!: ViewManager;
     private sounds!: SoundManager;
     private screenWidth = 430;
     private screenHeight = 760;
@@ -107,19 +101,20 @@ export class GameApp extends Component {
             this.updateViewportMetrics();
             this.ensureLayerNodes();
             this.configureLayerNodes();
-            this.uiLayers = new UiLayerManager({
+            this.views = new ViewManager({
                 [UiLayerLevel.View]: this.requireLayer(this.viewLayer, 'View'),
                 [UiLayerLevel.Pop]: this.requireLayer(this.popLayer, 'Pop'),
                 [UiLayerLevel.Guide]: this.requireLayer(this.guideLayer, 'Guide'),
             });
+            // 先亮主界面，再后台加载其余资源，避免空白闪一下。
+            this.views.prepareMainScreen(this.screenWidth, this.screenHeight);
             this.sounds = new SoundManager(this.node);
             if (this.transitionCloud) {
                 LoadingTransition.configure(this.transitionCloud, this.node, DESIGN_WIDTH * 1.2);
             }
             view.on('canvas-resize', this.handleCanvasResize, this);
 
-            await this.resolveScreenPrefabs();
-            this.ensureMainScreen();
+            await this.views.load();
             const [levels, guides] = await Promise.all([
                 this.repository.loadLevels(),
                 this.repository.loadGuides(),
@@ -144,51 +139,6 @@ export class GameApp extends Component {
         }
     }
 
-    /**
-     * UIMain 常驻 View：优先用场景节点；若被编辑器清掉，则从预制体实例化一次并挂到 View，之后只显隐不销毁。
-     */
-    private ensureMainScreen(): void {
-        const viewRoot = this.requireLayer(this.viewLayer, 'View');
-        let main = this.uiMainRoot?.isValid ? this.uiMainRoot : viewRoot.getChildByName('UIMain');
-        if (!main?.isValid) {
-            if (!this.uiMainPrefab) {
-                throw new Error('Main scene is missing UIMain node and uiMainPrefab');
-            }
-            main = instantiate(this.uiMainPrefab);
-            main.name = 'UIMain';
-            viewRoot.addChild(main);
-        } else if (main.parent !== viewRoot) {
-            viewRoot.addChild(main);
-        }
-        this.uiMainRoot = main;
-        this.uiLayers.registerPersistent(main);
-        main.active = false;
-    }
-
-    /** 场景 Inspector 未绑定时，从 resources 回退加载屏幕/弹窗预制体。 */
-    private async resolveScreenPrefabs(): Promise<void> {
-        const slots: Array<{ assign: (prefab: Prefab) => void; current: Prefab | null; path: string }> = [
-            { assign: (prefab) => { this.uiMainPrefab = prefab; }, current: this.uiMainPrefab, path: 'ui/screens/UIMain' },
-            { assign: (prefab) => { this.uiGamePrefab = prefab; }, current: this.uiGamePrefab, path: 'ui/screens/UIGame' },
-            { assign: (prefab) => { this.uiGuidePrefab = prefab; }, current: this.uiGuidePrefab, path: 'ui/screens/UIGuide' },
-            { assign: (prefab) => { this.uiEditorPrefab = prefab; }, current: this.uiEditorPrefab, path: 'ui/screens/UIEditor' },
-            { assign: (prefab) => { this.uiResultModalPrefab = prefab; }, current: this.uiResultModalPrefab, path: 'ui/popups/UIResultModal' },
-        ];
-        await Promise.all(slots.map(async ({ assign, current, path }) => {
-            if (current) return;
-            const prefab = await new Promise<Prefab>((resolve, reject) => {
-                resources.load(path, Prefab, (error, asset) => {
-                    if (error || !asset) {
-                        reject(error ?? new Error(`Missing prefab resource: ${path}`));
-                        return;
-                    }
-                    resolve(asset);
-                });
-            });
-            assign(prefab);
-        }));
-    }
-
     private requireLayer(node: Node | null, name: string): Node {
         if (!node) throw new Error(`Main scene is missing layer node: ${name}`);
         return node;
@@ -209,7 +159,6 @@ export class GameApp extends Component {
         this.viewLayer = ensure(this.viewLayer, 'View');
         this.popLayer = ensure(this.popLayer, 'Pop');
         this.guideLayer = ensure(this.guideLayer, 'Guide');
-        // 固定绘制顺序：View < Pop < Guide < TransitionCloud
         this.viewLayer.setSiblingIndex(Math.max(0, (cloud?.getSiblingIndex() ?? canvas.children.length) - 3));
         this.popLayer.setSiblingIndex(this.viewLayer.getSiblingIndex() + 1);
         this.guideLayer.setSiblingIndex(this.popLayer.getSiblingIndex() + 1);
@@ -238,7 +187,7 @@ export class GameApp extends Component {
     }
 
     private handleCanvasResize(): void {
-        const activeScreen = this.uiLayers.currentViewName;
+        const activeScreen = this.views.currentViewName;
         this.updateViewportMetrics();
         this.configureLayerNodes();
         this.closeModal();
@@ -254,18 +203,18 @@ export class GameApp extends Component {
     }
 
     private showBootError(detail: string): void {
-        if (!this.uiLayers) {
+        if (!this.views) {
             this.ensureLayerNodes();
             this.configureLayerNodes();
-            this.uiLayers = new UiLayerManager({
+            this.views = new ViewManager({
                 [UiLayerLevel.View]: this.requireLayer(this.viewLayer, 'View'),
                 [UiLayerLevel.Pop]: this.requireLayer(this.popLayer, 'Pop'),
                 [UiLayerLevel.Guide]: this.requireLayer(this.guideLayer, 'Guide'),
             });
         }
-        const layer = this.uiLayers.getLayerRoot(UiLayerLevel.View);
+        const layer = this.views.getLayerRoot(UiLayerLevel.View);
         for (const child of [...layer.children]) {
-            if (this.uiLayers.isPersistent(child)) {
+            if (this.views.isPersistent(child)) {
                 child.active = false;
                 continue;
             }
@@ -285,35 +234,24 @@ export class GameApp extends Component {
         );
     }
 
-    private showScreenPrefab(prefab: Prefab | null, name: string): Node {
-        this.uiLayers.closeFrom(UiLayerLevel.Pop);
-        if (!prefab) throw new Error(`Main scene is missing prefab: ${name}`);
-        const screenRoot = this.uiLayers.showPrefab(
-            UiLayerLevel.View,
-            prefab,
-            this.screenWidth,
-            this.screenHeight,
-            name,
-        );
+    private showView(key: 'UIGame' | 'UIEditor'): Node {
+        this.disposeGameScreen();
+        const root = this.views.show(key, this.screenWidth, this.screenHeight);
+        return root;
+    }
+
+    private disposeGameScreen(): void {
+        this.gameLogic?.dispose();
         this.board = null;
         this.gameLogic = null;
-        return screenRoot;
     }
 
     private showStartScreen(): void {
         this.progressTracking = true;
         this.playtestLevel = null;
         this.history = [];
-        this.uiLayers.closeFrom(UiLayerLevel.Pop);
-        const root = this.uiLayers.showPersistent(
-            UiLayerLevel.View,
-            this.requireMainScreen(),
-            this.screenWidth,
-            this.screenHeight,
-            'UIMain',
-        );
-        this.board = null;
-        this.gameLogic = null;
+        this.disposeGameScreen();
+        const root = this.views.show('UIMain', this.screenWidth, this.screenHeight);
         if (!this.mainLogic) {
             const ui = new MainScreenUI(root);
             this.mainLogic = new MainScreenLogic(ui, {
@@ -330,16 +268,6 @@ export class GameApp extends Component {
         }
     }
 
-    private requireMainScreen(): Node {
-        if (!this.uiMainRoot?.isValid) {
-            this.ensureMainScreen();
-        }
-        if (!this.uiMainRoot?.isValid) {
-            throw new Error('Main scene is missing resident UIMain under View');
-        }
-        return this.uiMainRoot;
-    }
-
     private async startMainGame(): Promise<void> {
         if (this.isTransitioning || this.levels.length === 0) return;
         this.progressTracking = true;
@@ -354,7 +282,7 @@ export class GameApp extends Component {
 
     private buildGameScreen(): void {
         if (!this.state) return;
-        const root = this.showScreenPrefab(this.uiGamePrefab, 'UIGame');
+        const root = this.showView('UIGame');
         const ui = new GameScreenUI(root);
         this.gameLogic = new GameScreenLogic(ui, this.assets, this.items, {
             onHome: () => this.goHome(),
@@ -402,13 +330,12 @@ export class GameApp extends Component {
             const isLast = this.progressTracking && this.currentLevel >= this.levels.length - 1;
             this.showResultModal(
                 isLast ? '狼来了通关' : '逃跑成功',
-                isLast ? '小羊都走过了山路，回到首页可以重新开始。' : '小羊成功逃脱，继续穿过下一条山路。',
                 this.progressTracking && !isLast,
             );
         } else if (this.state.status === 'lose') {
             this.sounds.play('lose', 0.9);
             this.gameLogic.setMessage('小羊被狼拦住了，请重新规划路线');
-            this.showResultModal('逃跑失败', '没有小羊可以继续进楼，重走这一段山路。', false);
+            this.showResultModal('逃跑失败', false);
         } else {
             this.gameLogic.setMessage(`小羊和野狼向${DIRECTION_LABELS[direction]}滑动`);
         }
@@ -445,7 +372,7 @@ export class GameApp extends Component {
             this.gameLogic?.setMessage('狼来了已经走到终章');
             return;
         }
-        if (this.currentLevel >= this.maxUnlockedLevel) {
+        if (this.limitLevelJumpByMaxCompleted && this.currentLevel >= this.maxUnlockedLevel) {
             this.gameLogic?.setMessage('请先通关当前关卡，才能进入下一关');
             return;
         }
@@ -473,26 +400,20 @@ export class GameApp extends Component {
         this.maybeShowGuide();
     }
 
-    private showResultModal(title: string, message: string, showNext: boolean): void {
+    private showResultModal(title: string, showNext: boolean): void {
         this.closeModal();
-        if (!this.uiResultModalPrefab) throw new Error('Main scene is missing prefab: UIResultModal');
-        const root = this.uiLayers.showPrefab(
-            UiLayerLevel.Pop,
-            this.uiResultModalPrefab,
-            this.screenWidth,
-            this.screenHeight,
-            'UIResultModal',
-        );
+        const root = this.views.show('UIResultModal', this.screenWidth, this.screenHeight);
         const ui = new ResultModalUI(root);
+        ui.hero.spriteFrame = this.assets.get(this.state?.status === 'lose' ? 'heroLose' : 'heroWin');
         new ResultModalLogic(ui, {
             onHome: () => this.goHome(),
             onReplay: () => void this.resetLevel(),
             onNext: () => void this.goNextLevel(),
-        }).bind(title, message, showNext);
+        }).bind(title, showNext);
     }
 
     private closeModal(): void {
-        this.uiLayers.close(UiLayerLevel.Pop);
+        this.views.close(UiLayerLevel.Pop);
     }
 
     private goHome(): void {
@@ -507,20 +428,21 @@ export class GameApp extends Component {
     }
 
     private maybeShowGuide(): void {
-        if (!this.progressTracking || !this.state || !this.board || !this.uiGuidePrefab) return;
+        if (!this.progressTracking || !this.state || !this.board) return;
         const levelNumber = this.currentLevel + 1;
         const guide = this.guides.find((candidate) => candidate.level === levelNumber);
         if (!guide || this.seenGuideLevels.has(levelNumber)) return;
-        if (guide.highlight.row >= this.state.rows || guide.highlight.col >= this.state.cols) return;
 
-        const layerRoot = this.uiLayers.getLayerRoot(UiLayerLevel.Guide);
-        const root = this.uiLayers.showPrefab(
-            UiLayerLevel.Guide,
-            this.uiGuidePrefab,
-            this.screenWidth,
-            this.screenHeight,
-            'UIGuide',
-        );
+        let highlightNode: Node | null = null;
+        if (guide.highlight.type === 'cell') {
+            if (guide.highlight.row >= this.state.rows || guide.highlight.col >= this.state.cols) return;
+        } else {
+            highlightNode = this.board.resolveGuideTarget(guide.highlight.name);
+            if (!highlightNode) return;
+        }
+
+        const layerRoot = this.views.getLayerRoot(UiLayerLevel.Guide);
+        const root = this.views.show('UIGuide', this.screenWidth, this.screenHeight);
         const ui = new GuideScreenUI(root);
         this.guideLogic = new GuideScreenLogic(
             ui,
@@ -531,7 +453,7 @@ export class GameApp extends Component {
             this.screenHeight,
             { onClosed: () => this.closeGuide(false) },
         );
-        if (!this.guideLogic.bind(guide, this.state, this.board, layerRoot)) {
+        if (!this.guideLogic.bind(guide, this.state, this.board, layerRoot, highlightNode)) {
             this.closeGuide(false);
         }
     }
@@ -544,7 +466,7 @@ export class GameApp extends Component {
             }
             this.guideLogic = null;
         }
-        this.uiLayers.close(UiLayerLevel.Guide);
+        this.views.close(UiLayerLevel.Guide);
     }
 
     private updateUndoButton(): void {
@@ -571,14 +493,14 @@ export class GameApp extends Component {
 
     private showEditorScreen(): void {
         if (this.isMoving || this.isTransitioning) return;
-        const root = this.showScreenPrefab(this.uiEditorPrefab, 'UIEditor');
+        const root = this.showView('UIEditor');
         const ui = new EditorScreenUI(root);
         const actions = {
             onHome: () => this.showStartScreen(),
             onPlay: (level: LevelDefinition) => void this.playEditorLevel(level),
             onRebuild: () => this.showEditorScreen(),
             scheduleOnce: (callback: () => void, delay?: number) => this.scheduleOnce(callback, delay),
-            isEditorActive: () => this.uiLayers.currentViewName === 'UIEditor',
+            isEditorActive: () => this.views.currentViewName === 'UIEditor',
         };
         if (!this.editorLogic) {
             this.editorLogic = new EditorScreenLogic(this.assets, this.items, this.sounds, this.store, actions);

@@ -48,6 +48,16 @@ const obstacleToBox = new Map<number, number>(
     OBSTACLE_IDS.map((id, index) => [id, BOX_IDS[index]]),
 );
 
+/** Collapse retired obstacle variants (32–39) onto 水/树 (30/31). */
+function remapLegacyObstacleId(id: number): number {
+    if (id >= 32 && id <= 39) return OBSTACLE_IDS[(id - 30) % OBSTACLE_IDS.length];
+    return id;
+}
+
+function remapLegacyObstacleIds(map: number[][]): number[][] {
+    return map.map((row) => row.map(remapLegacyObstacleId));
+}
+
 function migrateLegacyMovingObstacles(map: number[][], moveObstacle: number | boolean): number[][] {
     if (Number(moveObstacle) !== 1) return cloneMap(map);
     return map.map((row) => row.map((id) => obstacleToBox.get(id) ?? id));
@@ -60,7 +70,9 @@ export function buildLevel(
     title = '',
 ): LevelDefinition {
     const normalizedTitle = typeof title === 'string' ? title.trim() : '';
-    const limitedMap = map.slice(0, MAX_EDITOR_SIZE).map((row) => row.slice(0, MAX_EDITOR_SIZE));
+    const limitedMap = remapLegacyObstacleIds(
+        map.slice(0, MAX_EDITOR_SIZE).map((row) => row.slice(0, MAX_EDITOR_SIZE)),
+    );
     return {
         ...(normalizedTitle ? { title: normalizedTitle } : {}),
         goal: Math.max(1, Math.floor(Number(goal) || 1)),

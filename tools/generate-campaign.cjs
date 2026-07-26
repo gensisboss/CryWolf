@@ -50,9 +50,9 @@ function createCandidate(levelNumber, rows, cols, sheepCount, obstacleCount, tra
         map[row][col] = id;
     };
     for (let index = 0; index < sheepCount; index += 1) put(10 + index % 5);
-    for (let index = 0; index < sheepCount; index += 1) put(50 + index % 4);
-    for (let index = 0; index < obstacleCount; index += 1) put((moving ? 60 : 30) + index % 4);
-    for (let index = 0; index < trapCount; index += 1) put(40 + index % 4);
+    for (let index = 0; index < sheepCount; index += 1) put(50 + index % 2);
+    for (let index = 0; index < obstacleCount; index += 1) put((moving ? 60 : 30) + index % 2);
+    for (let index = 0; index < trapCount; index += 1) put(40 + index % 2);
     for (let index = 0; index < wolfCount; index += 1) put(20 + index % 5);
     return {
         title: `第${levelNumber}程`,

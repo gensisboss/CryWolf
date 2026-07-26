@@ -26,10 +26,24 @@ export interface LevelDefinition {
     map: number[][];
 }
 
+export interface GuideCellHighlight {
+    type: 'cell';
+    row: number;
+    col: number;
+}
+
+export interface GuideTargetHighlight {
+    type: 'target';
+    /** 运行时解析为具体节点，例如小地图。 */
+    name: 'minimap';
+}
+
+export type GuideHighlight = GuideCellHighlight | GuideTargetHighlight;
+
 export interface GuideDefinition {
     level: number;
     lines: string[];
-    highlight: GridPosition;
+    highlight: GuideHighlight;
 }
 
 export interface GameState {

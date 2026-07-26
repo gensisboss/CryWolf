@@ -45,6 +45,14 @@ test('level normalization migrates legacy moving obstacles to boxes', () => {
     }]);
 });
 
+test('level normalization remaps retired obstacle variants onto water and tree', () => {
+    const levels = normalizeLevels({
+        levels: [{ title: '旧障碍', goal: 1, map: [[32, 33], [38, 39]] }],
+    });
+
+    assert.deepEqual(levels[0].map, [[30, 31], [30, 31]]);
+});
+
 test('raw legacy maps derive a goal from their sheep count', () => {
     const levels = normalizeLevels([[[10, 11, 50]]]);
     assert.equal(levels[0].goal, 2);
