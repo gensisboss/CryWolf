@@ -99,12 +99,12 @@ test('generated audio effects are valid imported PCM wave resources', () => {
 });
 
 test('editor clears any occupied tile without an eraser tool or full board rebuild', () => {
-    const gameApp = fs.readFileSync(path.join(projectRoot, 'assets', 'game', 'scripts', 'ui', 'GameApp.ts'), 'utf8');
+    const editorLogic = fs.readFileSync(path.join(projectRoot, 'assets', 'game', 'scripts', 'ui', 'screens', 'EditorScreenLogic.ts'), 'utf8');
     const boardView = fs.readFileSync(path.join(projectRoot, 'assets', 'game', 'scripts', 'presentation', 'BoardView.ts'), 'utf8');
-    const editorPrefab = JSON.parse(fs.readFileSync(path.join(projectRoot, 'assets', 'resources', 'ui', 'UIEditor.prefab'), 'utf8'));
-    assert.doesNotMatch(gameApp, /key:\s*'erase'/);
-    assert.match(gameApp, /const nextId = current === 0 \? this\.selectedEditorId : 0/);
-    assert.match(gameApp, /this\.board\?\.updateEditorCell\(row, col, nextId, state\)/);
+    const editorPrefab = JSON.parse(fs.readFileSync(path.join(projectRoot, 'assets', 'resources', 'ui', 'screens', 'UIEditor.prefab'), 'utf8'));
+    assert.doesNotMatch(editorLogic, /key:\s*'erase'/);
+    assert.match(editorLogic, /const nextId = current === 0 \? this\.selectedEditorId : 0/);
+    assert.match(editorLogic, /this\.board\?\.updateEditorCell\(row, col, nextId, state\)/);
     assert.match(boardView, /public updateEditorCell\(/);
     const eraseTab = editorPrefab.find((entry) => entry?._name === 'Tab-erase');
     assert.equal(eraseTab?._active, false);
@@ -113,22 +113,23 @@ test('editor clears any occupied tile without an eraser tool or full board rebui
 });
 
 test('editor tool switching preserves the board instance and only refreshes the palette', () => {
-    const gameApp = fs.readFileSync(path.join(projectRoot, 'assets', 'game', 'scripts', 'ui', 'GameApp.ts'), 'utf8');
-    const tabBinding = gameApp.match(/EDITOR_GROUPS\.forEach\(\(group\) => \{([\s\S]*?)\n        \}\);/)?.[1] ?? '';
-    const paletteBinding = gameApp.match(/private buildEditorPalette\(parent: Node\): void \{([\s\S]*?)\n    \}/)?.[1] ?? '';
-    assert.match(tabBinding, /this\.scheduleEditorPaletteRefresh\(bottom\)/);
+    const editorLogic = fs.readFileSync(path.join(projectRoot, 'assets', 'game', 'scripts', 'ui', 'screens', 'EditorScreenLogic.ts'), 'utf8');
+    const tabBinding = editorLogic.match(/EDITOR_GROUPS\.forEach\(\(group\) => \{([\s\S]*?)\n        \}\);/)?.[1] ?? '';
+    const paletteBinding = editorLogic.match(/private buildEditorPalette\(parent: Node\): void \{([\s\S]*?)\n    \}/)?.[1] ?? '';
+    assert.match(tabBinding, /this\.scheduleEditorPaletteRefresh\(\)/);
     assert.doesNotMatch(tabBinding, /this\.showEditorScreen\(\)/);
     assert.match(paletteBinding, /this\.scheduleEditorPaletteRefresh\(/);
     assert.doesNotMatch(paletteBinding, /this\.showEditorScreen\(\)/);
 });
 
 test('editor node replacement is deferred until after touch event dispatch', () => {
-    const gameApp = fs.readFileSync(path.join(projectRoot, 'assets', 'game', 'scripts', 'ui', 'GameApp.ts'), 'utf8');
-    assert.match(gameApp, /private scheduleEditorPaletteRefresh\(bottom: Node\): void[\s\S]*this\.scheduleOnce\(\(\) =>/);
-    assert.match(gameApp, /private scheduleEditorScreenRefresh\(\): void[\s\S]*this\.scheduleOnce\(\(\) =>/);
-    assert.match(gameApp, /private changeEditorSize[\s\S]*this\.scheduleEditorScreenRefresh\(\)/);
-    assert.match(gameApp, /private changeEditorGoal[\s\S]*this\.scheduleEditorScreenRefresh\(\)/);
+    const editorLogic = fs.readFileSync(path.join(projectRoot, 'assets', 'game', 'scripts', 'ui', 'screens', 'EditorScreenLogic.ts'), 'utf8');
+    assert.match(editorLogic, /private scheduleEditorPaletteRefresh\(\): void[\s\S]*this\.actions\.scheduleOnce\(\(\) =>/);
+    assert.match(editorLogic, /private scheduleEditorScreenRefresh\(\): void[\s\S]*this\.actions\.scheduleOnce\(\(\) =>/);
+    assert.match(editorLogic, /private changeEditorSize[\s\S]*this\.scheduleEditorScreenRefresh\(\)/);
+    assert.match(editorLogic, /private changeEditorGoal[\s\S]*this\.scheduleEditorScreenRefresh\(\)/);
 });
+
 
 test('board uses its full-map base without generating an extra viewport background', () => {
     const boardView = fs.readFileSync(path.join(projectRoot, 'assets', 'game', 'scripts', 'presentation', 'BoardView.ts'), 'utf8');
@@ -140,7 +141,7 @@ test('board uses its full-map base without generating an extra viewport backgrou
 
 test('editor playtest preserves the campaign level and clears playtest state on home', () => {
     const gameApp = fs.readFileSync(path.join(projectRoot, 'assets', 'game', 'scripts', 'ui', 'GameApp.ts'), 'utf8');
-    const playtestMethod = gameApp.match(/private async playEditorLevel\(\): Promise<void> \{([\s\S]*?)\n    \}/)?.[1] ?? '';
+    const playtestMethod = gameApp.match(/private async playEditorLevel\([^)]*\): Promise<void> \{([\s\S]*?)\n    \}/)?.[1] ?? '';
     assert.doesNotMatch(playtestMethod, /this\.currentLevel\s*=/);
     assert.match(playtestMethod, /transitionToLevel\(this\.currentLevel\)/);
     const homeMethod = gameApp.match(/private goHome\(\): void \{([\s\S]*?)\n    \}/)?.[1] ?? '';
@@ -182,15 +183,16 @@ test('previous and undo buttons share next button canvas and SpriteFrame geometr
 });
 
 test('all runtime UI screens are loadable Cocos prefabs', () => {
-    const uiDirectory = path.join(projectRoot, 'assets', 'resources', 'ui');
-    const expected = ['UIMain', 'UIGame', 'UIGuide', 'UIEditor'];
-    const gameApp = fs.readFileSync(
-        path.join(projectRoot, 'assets', 'game', 'scripts', 'ui', 'GameApp.ts'),
-        'utf8',
-    );
+    const screens = [
+        ['screens', 'UIMain'],
+        ['screens', 'UIGame'],
+        ['screens', 'UIGuide'],
+        ['screens', 'UIEditor'],
+        ['popups', 'UIResultModal'],
+    ];
 
-    expected.forEach((name) => {
-        const prefabPath = path.join(uiDirectory, `${name}.prefab`);
+    screens.forEach(([folder, name]) => {
+        const prefabPath = path.join(projectRoot, 'assets', 'resources', 'ui', folder, `${name}.prefab`);
         const prefab = JSON.parse(fs.readFileSync(prefabPath, 'utf8'));
         const meta = JSON.parse(fs.readFileSync(`${prefabPath}.meta`, 'utf8'));
         assert.equal(prefab[0].__type__, 'cc.Prefab');
@@ -206,6 +208,25 @@ test('all runtime UI screens are loadable Cocos prefabs', () => {
     });
 });
 
+test('board item prefabs exist for each character type', () => {
+    const items = ['ItemSheep', 'ItemWolf', 'ItemObstacle', 'ItemTrap', 'ItemVillage', 'ItemBox'];
+    items.forEach((name) => {
+        const prefabPath = path.join(projectRoot, 'assets', 'resources', 'ui', 'items', `${name}.prefab`);
+        const prefab = JSON.parse(fs.readFileSync(prefabPath, 'utf8'));
+        assert.equal(prefab[0]._name, name);
+        const icon = prefab.find((item) => item.__type__ === 'cc.Node' && item._name === 'Icon');
+        assert.ok(icon, `${name} should contain an Icon node`);
+        assert.ok(icon._components.some((reference) => prefab[reference.__id__]?.__type__ === 'cc.Sprite'));
+    });
+    const factory = fs.readFileSync(
+        path.join(projectRoot, 'assets', 'game', 'scripts', 'ui', 'items', 'BoardItemFactory.ts'),
+        'utf8',
+    );
+    assert.match(factory, /ui\/items\/ItemSheep/);
+    assert.match(factory, /resources\.load/);
+    assert.match(factory, /optional prefab missing/);
+});
+
 test('Main scene owns runtime UI prefabs and scene-level presentation nodes', () => {
     const scene = JSON.parse(fs.readFileSync(
         path.join(projectRoot, 'assets', 'scenes', 'Main.scene'),
@@ -213,24 +234,41 @@ test('Main scene owns runtime UI prefabs and scene-level presentation nodes', ()
     ));
     const serialized = JSON.stringify(scene);
     const manager = fs.readFileSync(
-        path.join(projectRoot, 'assets', 'game', 'scripts', 'ui', 'UiScreenManager.ts'),
+        path.join(projectRoot, 'assets', 'game', 'scripts', 'ui', 'UiLayerManager.ts'),
         'utf8',
     );
     const gameApp = fs.readFileSync(
         path.join(projectRoot, 'assets', 'game', 'scripts', 'ui', 'GameApp.ts'),
         'utf8',
     );
-    ['101', '102', '104', '105'].forEach((suffix) => {
+    ['101', '102', '104', '105', '106'].forEach((suffix) => {
         assert.match(serialized, new RegExp(`7445eaf4-7ad4-4e42-8ec2-1f10d494d${suffix}`));
     });
     assert.doesNotMatch(serialized, /7445eaf4-7ad4-4e42-8ec2-1f10d494d103/);
+    assert.match(serialized, /"uiMainRoot"/);
+    assert.match(serialized, /"uiMainPrefab"/);
     const canvas = scene.find((item) => item.__type__ === 'cc.Node' && item._name === 'Canvas');
     const childNames = canvas._children.map((child) => scene[child.__id__]._name);
     assert.equal(childNames[0], 'Background');
+    assert.deepEqual(childNames.slice(2, 5), ['View', 'Pop', 'Guide']);
     assert.equal(childNames.at(-1), 'TransitionCloud');
-    assert.match(manager, /showPrefab\(prefab: Prefab/);
+    assert.match(manager, /showPrefab\(\s*level: UiLayerLevel/);
+    assert.match(manager, /showPersistent\(/);
+    assert.match(manager, /registerPersistent\(/);
     assert.match(gameApp, /showScreenPrefab\(this\.uiGamePrefab, 'UIGame'\)/);
+    assert.match(gameApp, /uiResultModalPrefab/);
+    assert.match(gameApp, /uiMainRoot/);
+    assert.match(gameApp, /uiMainPrefab/);
+    assert.match(gameApp, /showPersistent\(/);
+    assert.match(gameApp, /instantiate\(this\.uiMainPrefab\)/);
+    assert.match(gameApp, /viewLayer/);
+    assert.match(gameApp, /popLayer/);
+    assert.match(gameApp, /guideLayer/);
+    // UIMain may be scene-resident or created once at boot; View layer must exist.
+    const viewNode = scene.find((item) => item.__type__ === 'cc.Node' && item._name === 'View');
+    assert.ok(viewNode, 'Canvas should contain View layer');
 });
+
 
 test('loading transition is globally callable with queued async operations', () => {
     const transition = fs.readFileSync(
@@ -245,7 +283,9 @@ test('loading transition is globally callable with queued async operations', () 
     assert.match(transition, /this\.queue\.then\(\(\) => this\.execute\(operation\)\)/);
     assert.match(transition, /return await operation\(\)/);
     assert.match(gameApp, /LoadingTransition\.configure\(this\.transitionCloud, this\.node/);
-    assert.ok((gameApp.match(/LoadingTransition\.run\(async \(\) =>/g) ?? []).length >= 2);
+    // Cloud transition is only used when loading a map, not on the main menu / boot.
+    assert.equal((gameApp.match(/LoadingTransition\.run\(async \(\) =>/g) ?? []).length, 1);
+    assert.match(gameApp, /private async transitionToLevel[\s\S]*LoadingTransition\.run/);
 });
 
 test('every level entry uses the cloud transition and static terrain keeps a cell background', () => {
@@ -259,32 +299,35 @@ test('every level entry uses the cloud transition and static terrain keeps a cel
     );
     assert.match(gameApp, /private async resetLevel\(\): Promise<void>[\s\S]*await this\.transitionToLevel\(this\.currentLevel\)/);
     assert.match(gameApp, /private async startMainGame\(\): Promise<void>[\s\S]*await this\.transitionToLevel\(this\.currentLevel\)/);
-    assert.match(gameApp, /private async playEditorLevel\(\): Promise<void>[\s\S]*await this\.transitionToLevel\(this\.currentLevel\)/);
+    assert.match(gameApp, /private async playEditorLevel\([\s\S]*await this\.transitionToLevel\(this\.currentLevel\)/);
     assert.match(boardView, /kind === 'trap' \|\| kind === 'village' \|\| kind === 'obstacle'/);
     assert.match(boardView, /obstacle\?\.id \?\? box\?\.id \?\? trap\?\.id \?\? village\?\.id \?\? 0/);
     assert.doesNotMatch(boardView, /const tileId = state\.level\.map\[row\]\?\.\[col\] \?\? 0/);
+    assert.match(boardView, /this\.items\.spawn\(/);
 });
 
-test('screen switches immediately deactivate the previous UI before deferred destruction', () => {
+test('screen switches hide the previous UI and only destroy non-persistent nodes', () => {
     const manager = fs.readFileSync(
-        path.join(projectRoot, 'assets', 'game', 'scripts', 'ui', 'UiScreenManager.ts'),
+        path.join(projectRoot, 'assets', 'game', 'scripts', 'ui', 'UiLayerManager.ts'),
         'utf8',
     );
-    assert.match(manager, /this\.current\.active = false;\s*this\.current\.destroy\(\);/);
+    assert.match(manager, /current\.active = false;/);
+    assert.match(manager, /persistents\.has\(current\)/);
+    assert.match(manager, /current\.destroy\(\)/);
 });
 
 test('legacy runtime-built screens and their dynamic screen entry point are removed', () => {
     const gameApp = fs.readFileSync(path.join(projectRoot, 'assets', 'game', 'scripts', 'ui', 'GameApp.ts'), 'utf8');
-    const screenManager = fs.readFileSync(path.join(projectRoot, 'assets', 'game', 'scripts', 'ui', 'UiScreenManager.ts'), 'utf8');
+    const layerManager = fs.readFileSync(path.join(projectRoot, 'assets', 'game', 'scripts', 'ui', 'UiLayerManager.ts'), 'utf8');
     assert.doesNotMatch(gameApp, /buildGameScreenLegacy|showResultModalLegacy|showEditorScreenLegacy|createStatusBox|beginScreen/);
-    assert.doesNotMatch(screenManager, /public show\(/);
-    assert.doesNotMatch(screenManager, /createUiNode/);
+    assert.doesNotMatch(layerManager, /public show\(/);
+    assert.doesNotMatch(layerManager, /createUiNode/);
 });
 
 test('game and editor prefabs leave generated board scenes empty', () => {
     ['UIGame', 'UIEditor'].forEach((name) => {
         const prefab = JSON.parse(fs.readFileSync(
-            path.join(projectRoot, 'assets', 'resources', 'ui', `${name}.prefab`),
+            path.join(projectRoot, 'assets', 'resources', 'ui', 'screens', `${name}.prefab`),
             'utf8',
         ));
         const boardHost = prefab.find((item) => item.__type__ === 'cc.Node' && item._name === 'BoardHost');
@@ -295,13 +338,24 @@ test('game and editor prefabs leave generated board scenes empty', () => {
             false,
             `${name} board background belongs to the generated scene`,
         );
+        assert.equal(
+            prefab.some((item) => item.__type__ === 'cc.Node' && item._name === 'ResultModal'),
+            false,
+            'ResultModal belongs to the popup prefab, not UIGame',
+        );
     });
 });
 
 test('UI prefabs group layout into top, middle, and bottom containers', () => {
-    ['UIMain', 'UIGame', 'UIGuide', 'UIEditor'].forEach((name) => {
+    const screens = [
+        ['screens', 'UIMain'],
+        ['screens', 'UIGame'],
+        ['screens', 'UIGuide'],
+        ['screens', 'UIEditor'],
+    ];
+    screens.forEach(([folder, name]) => {
         const prefab = JSON.parse(fs.readFileSync(
-            path.join(projectRoot, 'assets', 'resources', 'ui', `${name}.prefab`),
+            path.join(projectRoot, 'assets', 'resources', 'ui', folder, `${name}.prefab`),
             'utf8',
         ));
         const nodes = prefab
@@ -321,9 +375,16 @@ test('UI prefabs group layout into top, middle, and bottom containers', () => {
 });
 
 test('every serialized UI node and component has native prefab metadata', () => {
-    ['UIMain', 'UIGame', 'UIGuide', 'UIEditor'].forEach((name) => {
+    const prefabs = [
+        ['screens', 'UIMain'],
+        ['screens', 'UIGame'],
+        ['screens', 'UIGuide'],
+        ['screens', 'UIEditor'],
+        ['popups', 'UIResultModal'],
+    ];
+    prefabs.forEach(([folder, name]) => {
         const prefab = JSON.parse(fs.readFileSync(
-            path.join(projectRoot, 'assets', 'resources', 'ui', `${name}.prefab`),
+            path.join(projectRoot, 'assets', 'resources', 'ui', folder, `${name}.prefab`),
             'utf8',
         ));
         prefab.forEach((item, id) => {
@@ -337,9 +398,16 @@ test('every serialized UI node and component has native prefab metadata', () => 
 });
 
 test('prefab nodes never mix sprite and label rendering components', () => {
-    for (const prefabName of ['UIMain', 'UIGame', 'UIGuide', 'UIEditor']) {
+    const prefabs = [
+        ['screens', 'UIMain'],
+        ['screens', 'UIGame'],
+        ['screens', 'UIGuide'],
+        ['screens', 'UIEditor'],
+        ['popups', 'UIResultModal'],
+    ];
+    for (const [folder, prefabName] of prefabs) {
         const prefab = JSON.parse(fs.readFileSync(
-            path.join(projectRoot, 'assets', 'resources', 'ui', `${prefabName}.prefab`),
+            path.join(projectRoot, 'assets', 'resources', 'ui', folder, `${prefabName}.prefab`),
             'utf8',
         ));
         for (const item of prefab) {
@@ -355,22 +423,66 @@ test('prefab nodes never mix sprite and label rendering components', () => {
 
 test('prefab UI panels and commands use dedicated sprite assets', () => {
     const expectedByPrefab = {
-        UIMain: ['StartButton', 'EditorButton'],
-        UIGame: ['TopPanel', 'SeasonBar', 'SheepStatus', 'GoalStatus', 'WolfStatus', 'MessageBar', 'ModalShade', 'ModalPanel'],
-        UIEditor: ['Header', 'SizeBar', 'GoalMinus', 'GoalPlus', 'MoveObstacleToggle', 'ResizeMap', 'ClearButton', 'PlayButton', 'SaveButton', 'EditorTabs', 'EditorMessage'],
-        UIGuide: ['GuideShadeTop', 'GuideShadeBottom', 'GuideShadeLeft', 'GuideShadeRight', 'GuideDialog', 'GuideGrandpa'],
+        'screens/UIMain': ['StartButton', 'EditorButton'],
+        'screens/UIGame': ['TopPanel', 'SeasonBar', 'SheepStatus', 'GoalStatus', 'WolfStatus', 'MessageBar'],
+        'screens/UIEditor': ['Header', 'SizeBar', 'GoalMinus', 'GoalPlus', 'MoveObstacleToggle', 'ResizeMap', 'ClearButton', 'PlayButton', 'SaveButton', 'EditorTabs', 'EditorMessage'],
+        'screens/UIGuide': ['GuideShadeTop', 'GuideShadeBottom', 'GuideShadeLeft', 'GuideShadeRight', 'GuideDialog', 'GuideGrandpa'],
+        'popups/UIResultModal': ['ModalShade', 'ModalPanel'],
     };
-    Object.entries(expectedByPrefab).forEach(([name, expectedNodes]) => {
+    Object.entries(expectedByPrefab).forEach(([relative, expectedNodes]) => {
         const prefab = JSON.parse(fs.readFileSync(
-            path.join(projectRoot, 'assets', 'resources', 'ui', `${name}.prefab`),
+            path.join(projectRoot, 'assets', 'resources', 'ui', `${relative}.prefab`),
             'utf8',
         ));
         expectedNodes.forEach((nodeName) => {
             const nodeId = prefab.findIndex((item) => item.__type__ === 'cc.Node' && item._name === nodeName);
             const node = prefab[nodeId];
-            assert.ok(node, `${name}/${nodeName} should exist`);
-            assert.ok(node._components.some((reference) => prefab[reference.__id__]?.__type__ === 'cc.Sprite'), `${name}/${nodeName} should use a Sprite asset`);
+            assert.ok(node, `${relative}/${nodeName} should exist`);
+            assert.ok(node._components.some((reference) => prefab[reference.__id__]?.__type__ === 'cc.Sprite'), `${relative}/${nodeName} should use a Sprite asset`);
         });
+    });
+});
+
+test('each screen and popup has dedicated UI binding and logic classes', () => {
+    const pairs = [
+        ['screens/MainScreenUI.ts', 'screens/MainScreenLogic.ts', 'MainScreenUI', 'MainScreenLogic'],
+        ['screens/GameScreenUI.ts', 'screens/GameScreenLogic.ts', 'GameScreenUI', 'GameScreenLogic'],
+        ['screens/EditorScreenUI.ts', 'screens/EditorScreenLogic.ts', 'EditorScreenUI', 'EditorScreenLogic'],
+        ['screens/GuideScreenUI.ts', 'screens/GuideScreenLogic.ts', 'GuideScreenUI', 'GuideScreenLogic'],
+        ['popups/ResultModalUI.ts', 'popups/ResultModalLogic.ts', 'ResultModalUI', 'ResultModalLogic'],
+        ['items/BoardItemUI.ts', 'items/BoardItemLogic.ts', 'BoardItemUI', 'BoardItemLogic'],
+    ];
+    pairs.forEach(([uiPath, logicPath, uiClass, logicClass]) => {
+        const uiSource = fs.readFileSync(path.join(projectRoot, 'assets', 'game', 'scripts', 'ui', uiPath), 'utf8');
+        const logicSource = fs.readFileSync(path.join(projectRoot, 'assets', 'game', 'scripts', 'ui', logicPath), 'utf8');
+        assert.match(uiSource, new RegExp(`export class ${uiClass}`));
+        assert.doesNotMatch(uiSource, new RegExp(`export class ${logicClass}`));
+        assert.match(logicSource, new RegExp(`export class ${logicClass}`));
+        assert.doesNotMatch(logicSource, new RegExp(`export class ${uiClass}`));
+    });
+    const base = fs.readFileSync(
+        path.join(projectRoot, 'assets', 'game', 'scripts', 'ui', 'core', 'UiLogicBase.ts'),
+        'utf8',
+    );
+    const layers = fs.readFileSync(
+        path.join(projectRoot, 'assets', 'game', 'scripts', 'ui', 'core', 'UiLayerLevel.ts'),
+        'utf8',
+    );
+    assert.match(base, /export abstract class UiLogicBase/);
+    assert.match(layers, /View = 1/);
+    assert.match(layers, /Pop = 2/);
+    assert.match(layers, /Guide = 3/);
+    const logicFiles = {
+        MainScreenLogic: 'screens/MainScreenLogic.ts',
+        GameScreenLogic: 'screens/GameScreenLogic.ts',
+        EditorScreenLogic: 'screens/EditorScreenLogic.ts',
+        GuideScreenLogic: 'screens/GuideScreenLogic.ts',
+        ResultModalLogic: 'popups/ResultModalLogic.ts',
+    };
+    Object.entries(logicFiles).forEach(([name, relative]) => {
+        const source = fs.readFileSync(path.join(projectRoot, 'assets', 'game', 'scripts', 'ui', relative), 'utf8');
+        assert.match(source, new RegExp(`export class ${name} extends UiLogicBase`));
+        assert.match(source, /super\(UiLayerLevel\./);
     });
 });
 

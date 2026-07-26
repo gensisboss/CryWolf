@@ -29,7 +29,7 @@
 - 挂载 `GameApp` 组件。
 - 放置全局背景 `main-bg`，背景不属于任何 UI 预制体。
 - 放置全局云层节点，作为关卡和界面切换的过场动画。
-- 引用 `UIMain`、`UIGame`、`UIGuide`、`UIEditor` 预制体。
+- 引用 `screens/UIMain`、`screens/UIGame`、`screens/UIGuide`、`screens/UIEditor`、`popups/UIResultModal` 预制体。
 
 项目不再使用 `UILoading` 预制体。加载效果统一由场景中的云层和 `LoadingTransition` 管理。
 
@@ -72,11 +72,29 @@
 
 目录：`assets/game/scripts/ui`
 
-- `GameApp.ts`：游戏总流程、界面绑定、关卡切换、编辑器和结算。
-- `UiScreenManager.ts`：预制体界面实例化和生命周期。
+- `GameApp.ts`：启动、资源加载与界面/弹窗编排。
+- `UiLayerManager.ts`：按场景分层节点挂载一级/二级/三级 UI。
 - `UiFactory.ts`：运行时通用节点、文字、按钮和像素面板绘制。
 - `LoadingTransition.ts`：全局云层过场和异步加载队列。
 - `SoundManager.ts`：背景音乐与事件音效管理。
+- `core/UiBinding.ts`：预制体节点路径查找工具。
+- `core/UiLayerLevel.ts`：UI 层级枚举（View / Pop / Guide）。
+- `core/UiLogicBase.ts`：所有界面逻辑类基类，携带所属层级。
+- `screens/`：全屏界面的 UI 绑定类与逻辑类（Main / Game / Guide / Editor）。
+- `popups/`：弹窗的 UI 绑定类与逻辑类（ResultModal）。
+- `items/`：棋盘角色 item 的 UI、逻辑与工厂（按关卡数据生成）。
+
+每个界面/弹窗预制体对应一对类：
+
+- `*UI`：独立文件，只负责绑定节点引用。
+- `*Logic`：独立文件，继承 `UiLogicBase`，通过 `UiLayerLevel` 声明层级并处理交互。
+
+`Main.scene` 的 Canvas 下按绘制顺序放置：
+
+- `View`：一级全屏界面（UIMain / UIGame / UIEditor）
+- `Pop`：二级弹窗（UIResultModal）
+- `Guide`：三级引导（UIGuide）
+- `TransitionCloud`：过场，始终最上层
 
 ### 存储层
 
@@ -88,12 +106,23 @@
 
 目录：`assets/resources/ui`
 
+**全屏界面** `screens/`：
+
 - `UIMain.prefab`：主界面。
 - `UIGame.prefab`：游戏 HUD 和地图容器。
-- `UIGuide.prefab`：聚光引导层。
+- `UIGuide.prefab`：聚光引导全屏层。
 - `UIEditor.prefab`：关卡编辑界面。
 
-每个预制体必须按 `TopContainer`、`MiddleContainer`、`BottomContainer` 分组。禁止把全部节点平铺在根节点下。
+**弹窗界面** `popups/`：
+
+- `UIResultModal.prefab`：胜负结算弹窗。
+
+**棋盘 Item** `items/`：
+
+- `ItemSheep` / `ItemWolf` / `ItemObstacle` / `ItemTrap` / `ItemVillage` / `ItemBox`
+- 由 `BoardItemFactory` 根据关卡实体类型实例化，并套用对应美术变体。
+
+全屏界面必须按 `TopContainer`、`MiddleContainer`、`BottomContainer` 分组。禁止把全部节点平铺在根节点下。
 
 图片组件和文字组件不得挂在同一个节点上。需要图文组合时，使用父容器加独立的图片、文字子节点。
 

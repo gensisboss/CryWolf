@@ -13,6 +13,7 @@ import {
 import { getTileKind, type TileKind } from '../domain/EntityCatalog';
 import { Direction, Entity, GameState, TurnResolution } from '../domain/GameTypes';
 import { AssetCatalog } from './AssetCatalog';
+import { BoardItemFactory } from '../ui/items/BoardItemFactory';
 import { createPanel, createSprite, createUiNode, drawPanel } from '../ui/UiFactory';
 import { SlideMinimapView } from './SlideMinimapView';
 import { chooseFollowSheep, clampViewport, positionAlongMovement, viewportAround, viewportAroundContinuous, ViewportOrigin, VIEWPORT_SIZE } from '../domain/ViewportRules';
@@ -44,6 +45,7 @@ export class BoardView {
     public constructor(
         parent: Node,
         private readonly assets: AssetCatalog,
+        private readonly items: BoardItemFactory,
         private readonly options: BoardViewOptions,
     ) {
         this.frame = createUiNode(parent, 'BoardFrame', options.width, options.height);
@@ -152,8 +154,15 @@ export class BoardView {
                 if (this.options.editorMode && tileId !== 0) {
                     this.createEditorCellArt(cell, tileId);
                 } else if (terrain) {
-                    const frame = this.assets.forTile(terrain.id);
-                    if (frame) createSprite(cell, `Terrain-${terrain.id}`, frame, this.cellSize * 0.9, this.cellSize * 0.9);
+                    this.items.spawn(
+                        cell,
+                        terrain.id,
+                        `Terrain-${terrain.id}`,
+                        this.cellSize * 0.9,
+                        this.cellSize * 0.9,
+                        0,
+                        0,
+                    );
                 }
             }
         }
@@ -401,9 +410,7 @@ export class BoardView {
     }
 
     private createEditorCellArt(cell: Node, id: number): void {
-        const frame = this.assets.forTile(id);
-        if (!frame) return;
-        createSprite(cell, 'EditorCellArt', frame, this.cellSize * 0.9, this.cellSize * 0.9);
+        this.items.spawn(cell, id, 'EditorCellArt', this.cellSize * 0.9, this.cellSize * 0.9, 0, 0);
     }
 
     private cellFill(row: number, col: number, id: number): Color {
@@ -422,12 +429,18 @@ export class BoardView {
     }
 
     private createActor(parent: Node, entity: Entity, state: GameState): void {
-        const frame = this.assets.forTile(entity.id);
-        if (!frame) return;
         const position = this.positionFor(entity.row, entity.col, state);
         const size = entity.kind === 'obstacle' || entity.kind === 'box' ? this.cellSize * 0.86 : this.cellSize * 0.9;
-        const node = createSprite(parent, `Actor-${entity.key}`, frame, size, size, position.x, position.y);
-        node.addComponent(UIOpacity);
+        const node = this.items.spawn(
+            parent,
+            entity.id,
+            `Actor-${entity.key}`,
+            size,
+            size,
+            position.x,
+            position.y,
+        );
+        if (!node) return;
         this.actorNodes.set(entity.key, node);
     }
 

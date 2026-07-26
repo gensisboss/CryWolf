@@ -6,7 +6,7 @@ const scenePath = path.join(root, 'assets', 'scenes', 'Main.scene');
 const scene = JSON.parse(fs.readFileSync(scenePath, 'utf8'));
 const canvasId = scene.findIndex((item) => item?.__type__ === 'cc.Node' && item._name === 'Canvas');
 const canvas = scene[canvasId];
-const gameApp = scene.find((item) => item?.uiMainPrefab && item?.uiGamePrefab);
+const gameApp = scene.find((item) => (item?.uiMainRoot || item?.uiMainPrefab) && item?.uiGamePrefab);
 
 if (!canvas || !gameApp) throw new Error('Main.scene is missing Canvas or GameApp');
 if (scene.some((item) => item?.__type__ === 'cc.Node' && item._name === 'TransitionCloud')) {

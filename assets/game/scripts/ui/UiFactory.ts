@@ -146,9 +146,10 @@ export function createLabel(
 }
 
 export function bindButton(node: Node, callback: () => void): Button {
-    const button = node.addComponent(Button);
+    const button = node.getComponent(Button) ?? node.addComponent(Button);
     button.transition = Button.Transition.SCALE;
     button.zoomScale = 0.94;
+    node.off(Node.EventType.TOUCH_END);
     node.on(Node.EventType.TOUCH_END, callback);
     return button;
 }

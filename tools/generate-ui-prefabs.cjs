@@ -4,7 +4,14 @@ const crypto = require('node:crypto');
 
 const root = path.join(__dirname, '..');
 const uiDir = path.join(root, 'assets', 'resources', 'ui');
+const screensDir = path.join(uiDir, 'screens');
+const popupsDir = path.join(uiDir, 'popups');
+const itemsDir = path.join(uiDir, 'items');
 const artDir = path.join(root, 'assets', 'resources', 'art');
+
+for (const dir of [screensDir, popupsDir, itemsDir]) {
+    fs.mkdirSync(dir, { recursive: true });
+}
 
 function spriteUuid(file) {
     const meta = JSON.parse(fs.readFileSync(path.join(artDir, `${file}.png.meta`), 'utf8'));
@@ -14,13 +21,38 @@ function spriteUuid(file) {
 const art = Object.fromEntries([
     'main-bg', 'map-down-bg', 'cloud-panel', 'hero-main', 'guide-grandpa',
     'button-home', 'button-last', 'button-next', 'button-setting', 'button-start',
-    'river-tile', 'sheep', 'sheep-2', 'sheep-3', 'sheep-4', 'sheep-5', 'village',
+    'river-tile', 'sheep', 'sheep-2', 'sheep-3', 'sheep-4', 'sheep-5',
+    'wolf', 'village', 'obstacle', 'box', 'trap',
     'button-replay', 'button-undo',
     'ui-panel-gold', 'ui-panel-green', 'ui-button-gold', 'ui-button-green',
     'ui-status-gold', 'ui-status-green', 'ui-bar-dark', 'ui-dialog', 'ui-modal', 'ui-overlay',
 ].map((name) => [name, spriteUuid(name)]));
 
-function buildPrefab(name, descriptors) {
+function writeMeta(filePath, uuid, syncNodeName) {
+    fs.writeFileSync(`${filePath}.meta`, `${JSON.stringify({
+        ver: '1.1.50',
+        importer: 'prefab',
+        imported: true,
+        uuid,
+        files: ['.json'],
+        subMetas: {},
+        userData: { syncNodeName },
+    }, null, 2)}\n`);
+}
+
+function ensureDirMeta(dirPath, uuid) {
+    fs.writeFileSync(`${dirPath}.meta`, `${JSON.stringify({
+        ver: '1.2.0',
+        importer: 'directory',
+        imported: true,
+        uuid,
+        files: [],
+        subMetas: {},
+        userData: {},
+    }, null, 2)}\n`);
+}
+
+function buildPrefab(outputDir, name, descriptors, options = {}) {
     let fileIdIndex = 0;
     const nextFileId = () => crypto
         .createHash('sha1')
@@ -63,7 +95,7 @@ function buildPrefab(name, descriptors) {
         const transform = {
             __type__: 'cc.UITransform', _name: '', _objFlags: 0, __editorExtras__: {}, node: { __id__: nodeId },
             _enabled: true, _priority: 0,
-            _contentSize: { __type__: 'cc.Size', width: descriptor.width ?? 430, height: descriptor.height ?? 760 },
+            _contentSize: { __type__: 'cc.Size', width: descriptor.width ?? 100, height: descriptor.height ?? 100 },
             _anchorPoint: { __type__: 'cc.Vec2', x: 0.5, y: 0.5 }, _id: '', __prefab: null,
         };
         data.push(transform);
@@ -132,14 +164,29 @@ function buildPrefab(name, descriptors) {
         return nodeId;
     }
 
-    const rootDescriptor = {
-        name,
-        width: 1080,
-        height: 1920,
-        children: [{ name: 'PrefabContent', width: 430, height: 760, scale: 1080 / 430, children: descriptors }],
-    };
+    const rootWidth = options.rootWidth ?? 1080;
+    const rootHeight = options.rootHeight ?? 1920;
+    const contentWidth = options.contentWidth ?? 430;
+    const contentHeight = options.contentHeight ?? 760;
+    const contentScale = options.contentScale ?? (rootWidth / contentWidth);
+    const rootDescriptor = options.flat
+        ? { name, width: options.width ?? 44, height: options.height ?? 44, children: descriptors }
+        : {
+            name,
+            width: rootWidth,
+            height: rootHeight,
+            children: [{
+                name: 'PrefabContent',
+                width: contentWidth,
+                height: contentHeight,
+                scale: contentScale,
+                children: descriptors,
+            }],
+        };
     addNode(rootDescriptor, null, true);
-    fs.writeFileSync(path.join(uiDir, `${name}.prefab`), `${JSON.stringify(data, null, 2)}\n`);
+    const filePath = path.join(outputDir, `${name}.prefab`);
+    fs.writeFileSync(filePath, `${JSON.stringify(data, null, 2)}\n`);
+    if (options.uuid) writeMeta(filePath, options.uuid, name);
 }
 
 const label = (name, text, width, height, x, y, fontSize = 18, extra = {}) =>
@@ -147,7 +194,11 @@ const label = (name, text, width, height, x, y, fontSize = 18, extra = {}) =>
 const sprite = (name, image, width, height, x = 0, y = 0, extra = {}) =>
     ({ name, sprite: image, width, height, x, y, ...extra });
 
-buildPrefab('UIMain', [
+ensureDirMeta(screensDir, '7445eaf4-7ad4-4e42-8ec2-1f10d494d010');
+ensureDirMeta(popupsDir, '7445eaf4-7ad4-4e42-8ec2-1f10d494d011');
+ensureDirMeta(itemsDir, '7445eaf4-7ad4-4e42-8ec2-1f10d494d012');
+
+buildPrefab(screensDir, 'UIMain', [
     { name: 'TopContainer', width: 430, height: 170, x: 0, y: 245, children: [
         label('Title', '狼来了', 370, 90, 0, 25, 64, { bold: true, textColor: { r: 255, g: 247, b: 211, a: 255 } }),
         label('Subtitle', '小羊快跑', 220, 38, 0, -25, 22, { bold: true }),
@@ -159,9 +210,9 @@ buildPrefab('UIMain', [
         { name: 'StartButton', sprite: 'ui-button-green', text: '点击任意位置开始', width: 320, height: 86, x: 0, y: 45, fontSize: 25, bold: true },
         { name: 'EditorButton', sprite: 'ui-button-green', text: '关卡编辑', width: 150, height: 44, x: 0, y: -40, fontSize: 17, bold: true },
     ] },
-]);
+], { uuid: '7445eaf4-7ad4-4e42-8ec2-1f10d494d101' });
 
-buildPrefab('UIGame', [
+buildPrefab(screensDir, 'UIGame', [
     { name: 'TopContainer', width: 430, height: 110, x: 0, y: 310, children: [
         sprite('TopPanel', 'ui-panel-gold', 390, 58, 0, 20),
         sprite('HomeButton', 'button-home', 38, 40, -170, 20),
@@ -183,20 +234,9 @@ buildPrefab('UIGame', [
         { name: 'WolfStatus', sprite: 'ui-status-gold', text: '野狼\n0', width: 120, height: 50, x: 135, y: 28, fontSize: 16, bold: true, textColor: { r: 78, g: 52, b: 23, a: 255 } },
         { name: 'MessageBar', sprite: 'ui-bar-dark', text: '滑动屏幕，护送小羊逃进羊村', width: 380, height: 38, x: 0, y: -25, fontSize: 15, bold: true },
     ] },
-    { name: 'ResultModal', width: 430, height: 760, active: false, children: [
-        sprite('ModalShade', 'ui-overlay', 430, 760),
-        { name: 'ModalPanel', sprite: 'ui-modal', width: 330, height: 270, children: [
-            sprite('ModalHero', 'hero-main', 112, 112, 0, 74),
-            label('ModalTitle', '逃跑成功', 290, 40, 0, 16, 27, { bold: true, textColor: { r: 61, g: 42, b: 21, a: 255 } }),
-            label('ModalMessage', '小羊成功逃脱。', 284, 66, 0, -34, 16, { textColor: { r: 94, g: 64, b: 29, a: 255 } }),
-            sprite('ModalHome', 'button-home', 48, 50, -80, -99),
-            sprite('ModalReplay', 'button-replay', 48, 50, -18, -99),
-            sprite('ModalNext', 'button-next', 86, 50, 72, -99),
-        ] },
-    ] },
-]);
+], { uuid: '7445eaf4-7ad4-4e42-8ec2-1f10d494d102' });
 
-buildPrefab('UIEditor', [
+buildPrefab(screensDir, 'UIEditor', [
     { name: 'TopContainer', width: 430, height: 160, x: 0, y: 292, children: [
         sprite('Header', 'ui-panel-gold', 398, 58, 0, 42),
         sprite('HomeButton', 'button-home', 38, 40, -175, 42),
@@ -233,9 +273,9 @@ buildPrefab('UIEditor', [
         { name: 'Palette', width: 398, height: 62, x: 0, y: 3, children: [0, 1, 2, 3, 4].map((i) => sprite(`Sheep-${i + 1}`, i ? `sheep-${i + 1}` : 'sheep', 42, 42, -120 + i * 60, 0)) },
         { name: 'EditorMessage', sprite: 'ui-bar-dark', text: '选择下方素材，点击地图放置', width: 398, height: 38, x: 0, y: -57, fontSize: 16, bold: true },
     ] },
-]);
+], { uuid: '7445eaf4-7ad4-4e42-8ec2-1f10d494d105' });
 
-buildPrefab('UIGuide', [
+buildPrefab(screensDir, 'UIGuide', [
     sprite('GuideShadeTop', 'ui-overlay', 430, 200, 0, 280),
     sprite('GuideShadeBottom', 'ui-overlay', 430, 200, 0, -280),
     sprite('GuideShadeLeft', 'ui-overlay', 172, 86, -129, 40),
@@ -250,4 +290,41 @@ buildPrefab('UIGuide', [
         label('GuideText', '跟着提示滑动小羊', 240, 70, 50, 8, 17, { bold: true, textColor: { r: 63, g: 42, b: 20, a: 255 } }),
         label('GuideHint', '点击继续', 74, 18, 135, -36, 11, { textColor: { r: 105, g: 76, b: 38, a: 180 } }),
     ] },
-]);
+], { uuid: '7445eaf4-7ad4-4e42-8ec2-1f10d494d104' });
+
+buildPrefab(popupsDir, 'UIResultModal', [
+    sprite('ModalShade', 'ui-overlay', 430, 760),
+    { name: 'ModalPanel', sprite: 'ui-modal', width: 330, height: 270, children: [
+        sprite('ModalHero', 'hero-main', 112, 112, 0, 74),
+        label('ModalTitle', '逃跑成功', 290, 40, 0, 16, 27, { bold: true, textColor: { r: 61, g: 42, b: 21, a: 255 } }),
+        label('ModalMessage', '小羊成功逃脱。', 284, 66, 0, -34, 16, { textColor: { r: 94, g: 64, b: 29, a: 255 } }),
+        sprite('ModalHome', 'button-home', 48, 50, -80, -99),
+        sprite('ModalReplay', 'button-replay', 48, 50, -18, -99),
+        sprite('ModalNext', 'button-next', 86, 50, 72, -99),
+    ] },
+], { uuid: '7445eaf4-7ad4-4e42-8ec2-1f10d494d106' });
+
+const itemDefs = [
+    ['ItemSheep', 'sheep', '7445eaf4-7ad4-4e42-8ec2-1f10d494d201'],
+    ['ItemWolf', 'wolf', '7445eaf4-7ad4-4e42-8ec2-1f10d494d202'],
+    ['ItemObstacle', 'obstacle', '7445eaf4-7ad4-4e42-8ec2-1f10d494d203'],
+    ['ItemTrap', 'trap', '7445eaf4-7ad4-4e42-8ec2-1f10d494d204'],
+    ['ItemVillage', 'village', '7445eaf4-7ad4-4e42-8ec2-1f10d494d205'],
+    ['ItemBox', 'box', '7445eaf4-7ad4-4e42-8ec2-1f10d494d206'],
+];
+
+for (const [name, image, uuid] of itemDefs) {
+    buildPrefab(itemsDir, name, [
+        sprite('Icon', image, 44, 44),
+    ], { flat: true, width: 44, height: 44, uuid });
+}
+
+// Remove legacy flat prefabs if they still exist.
+for (const legacy of ['UIMain', 'UIGame', 'UIGuide', 'UIEditor']) {
+    for (const suffix of ['', '.meta']) {
+        const legacyPath = path.join(uiDir, `${legacy}.prefab${suffix}`);
+        if (fs.existsSync(legacyPath)) fs.unlinkSync(legacyPath);
+    }
+}
+
+console.log('Generated screens, popups, and item prefabs.');
