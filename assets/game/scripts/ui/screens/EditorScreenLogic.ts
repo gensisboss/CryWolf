@@ -44,8 +44,8 @@ export const EDITOR_GROUPS: EditorGroup[] = [
     { key: 'wolf', label: '野狼', tools: WOLF_IDS.slice(0, 5).map((id, index) => ({ label: `狼${index + 1}`, id })) },
     { key: 'village', label: '羊村', tools: VILLAGE_IDS.slice(0, 4).map((id, index) => ({ label: `羊村${index + 1}`, id })) },
     { key: 'obstacle', label: '障碍', tools: [
-        { label: '水', id: OBSTACLE_IDS[0] },
-        { label: '树', id: OBSTACLE_IDS[1] },
+        { label: '池塘', id: OBSTACLE_IDS[0] },
+        { label: '树林', id: OBSTACLE_IDS[1] },
     ] },
     { key: 'box', label: '箱子', tools: BOX_IDS.slice(0, 4).map((id, index) => ({ label: `箱子${index + 1}`, id })) },
     { key: 'trap', label: '陷阱', tools: TRAP_IDS.slice(0, 4).map((id, index) => ({ label: `陷阱${index + 1}`, id })) },
