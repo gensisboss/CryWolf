@@ -18,6 +18,7 @@ import { ProgressStore } from '../storage/ProgressStore';
 import { createLabel, createPanel, createUiNode } from './UiFactory';
 import { SoundManager } from './SoundManager';
 import { LoadingTransition } from './LoadingTransition';
+import { UIButton } from './core/UIButton';
 import { BoardItemFactory } from './items/BoardItemFactory';
 import { MainScreenUI } from './screens/MainScreenUI';
 import { MainScreenLogic } from './screens/MainScreenLogic';
@@ -109,6 +110,7 @@ export class GameApp extends Component {
             // 先亮主界面，再后台加载其余资源，避免空白闪一下。
             this.views.prepareMainScreen(this.screenWidth, this.screenHeight);
             this.sounds = new SoundManager(this.node);
+            UIButton.setClickSoundPlayer((volume) => this.sounds.play('click', volume));
             if (this.transitionCloud) {
                 LoadingTransition.configure(this.transitionCloud, this.node, DESIGN_WIDTH * 1.2);
             }
@@ -256,11 +258,9 @@ export class GameApp extends Component {
             const ui = new MainScreenUI(root);
             this.mainLogic = new MainScreenLogic(ui, {
                 onStart: () => {
-                    this.sounds.play('click', 0.75);
                     void this.startMainGame();
                 },
                 onOpenEditor: () => {
-                    this.sounds.play('click', 0.75);
                     this.showEditorScreen();
                 },
             });

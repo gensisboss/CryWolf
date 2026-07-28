@@ -13,6 +13,7 @@ import {
     Vec3,
     VerticalTextAlignment,
 } from 'cc';
+import { UIButton } from './core/UIButton';
 
 export interface PanelStyle {
     fill: Color;
@@ -145,12 +146,16 @@ export function createLabel(
     return label;
 }
 
-export function bindButton(node: Node, callback: () => void): Button {
-    const button = node.getComponent(Button) ?? node.addComponent(Button);
+const boundButtonCallbacks = new WeakMap<Node, () => void>();
+
+export function bindButton(node: Node, callback: () => void): UIButton {
+    const button = node.getComponent(UIButton) ?? node.addComponent(UIButton);
     button.transition = Button.Transition.SCALE;
     button.zoomScale = 0.94;
-    node.off(Node.EventType.TOUCH_END);
-    node.on(Node.EventType.TOUCH_END, callback);
+    const previousCallback = boundButtonCallbacks.get(node);
+    if (previousCallback) node.off(Button.EventType.CLICK, previousCallback);
+    node.on(Button.EventType.CLICK, callback);
+    boundButtonCallbacks.set(node, callback);
     return button;
 }
 
