@@ -14,6 +14,7 @@ import { Direction, GameState, GuideDefinition, LevelDefinition } from '../domai
 import { GameDataRepository } from '../data/GameDataRepository';
 import { AssetCatalog } from '../presentation/AssetCatalog';
 import { BoardView } from '../presentation/BoardView';
+import { SolarTermWeatherSystem } from '../presentation/SolarTermWeatherSystem';
 import { ProgressStore } from '../storage/ProgressStore';
 import { createLabel, createPanel, createUiNode } from './UiFactory';
 import { SoundManager } from './SoundManager';
@@ -51,6 +52,7 @@ const DIRECTION_LABELS: Record<Direction, string> = {
 @ccclass('GameApp')
 export class GameApp extends Component {
     @property(Node) private viewLayer: Node | null = null;
+    @property(Node) private weatherLayer: Node | null = null;
     @property(Node) private popLayer: Node | null = null;
     @property(Node) private guideLayer: Node | null = null;
     @property(Node) private transitionCloud: Node | null = null;
@@ -86,6 +88,7 @@ export class GameApp extends Component {
     private guideLogic: GuideScreenLogic | null = null;
     private mainLogic: MainScreenLogic | null = null;
     private board: BoardView | null = null;
+    private weatherSystem: SolarTermWeatherSystem | null = null;
 
     public start(): void {
         void this.boot();
@@ -159,16 +162,20 @@ export class GameApp extends Component {
             return layer;
         };
         this.viewLayer = ensure(this.viewLayer, 'View');
+        this.weatherLayer = ensure(this.weatherLayer, 'WeatherSystem');
         this.popLayer = ensure(this.popLayer, 'Pop');
         this.guideLayer = ensure(this.guideLayer, 'Guide');
-        this.viewLayer.setSiblingIndex(Math.max(0, (cloud?.getSiblingIndex() ?? canvas.children.length) - 3));
-        this.popLayer.setSiblingIndex(this.viewLayer.getSiblingIndex() + 1);
+        this.viewLayer.setSiblingIndex(Math.max(0, (cloud?.getSiblingIndex() ?? canvas.children.length) - 4));
+        this.weatherLayer.setSiblingIndex(this.viewLayer.getSiblingIndex() + 1);
+        this.popLayer.setSiblingIndex(this.weatherLayer.getSiblingIndex() + 1);
         this.guideLayer.setSiblingIndex(this.popLayer.getSiblingIndex() + 1);
         if (cloud) cloud.setSiblingIndex(this.guideLayer.getSiblingIndex() + 1);
+        this.weatherSystem = this.weatherLayer.getComponent(SolarTermWeatherSystem)
+            ?? this.weatherLayer.addComponent(SolarTermWeatherSystem);
     }
 
     private configureLayerNodes(): void {
-        for (const layer of [this.viewLayer, this.popLayer, this.guideLayer]) {
+        for (const layer of [this.viewLayer, this.weatherLayer, this.popLayer, this.guideLayer]) {
             if (!layer?.isValid) continue;
             const transform = layer.getComponent(UITransform) ?? layer.addComponent(UITransform);
             transform.setContentSize(this.screenWidth, this.screenHeight);
@@ -299,6 +306,7 @@ export class GameApp extends Component {
             state: this.state,
         });
         this.board = this.gameLogic.board;
+        this.weatherSystem?.applyLevel(this.currentLevel + 1);
         this.updateUndoButton();
     }
 

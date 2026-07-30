@@ -252,8 +252,10 @@ test('Main scene owns layer nodes; ViewManager owns UI prefab catalog', () => {
     const canvas = scene.find((item) => item.__type__ === 'cc.Node' && item._name === 'Canvas');
     const childNames = canvas._children.map((child) => scene[child.__id__]._name);
     assert.equal(childNames[0], 'Background');
-    assert.deepEqual(childNames.slice(2, 5), ['View', 'Pop', 'Guide']);
+    assert.deepEqual(childNames.slice(2, 6), ['View', 'WeatherSystem', 'Pop', 'Guide']);
     assert.equal(childNames.at(-1), 'TransitionCloud');
+    const weatherNode = scene.find((item) => item.__type__ === 'cc.Node' && item._name === 'WeatherSystem');
+    assert.ok(weatherNode, 'Canvas should contain WeatherSystem layer');
     assert.match(manager, /showPrefab\(\s*level: UiLayerLevel/);
     assert.match(manager, /showPersistent\(/);
     assert.match(manager, /registerPersistent\(/);
