@@ -19,8 +19,7 @@ import { Direction, Entity, GameState, TurnResolution } from '../domain/GameType
 import { AssetCatalog } from './AssetCatalog';
 import { BoardItemFactory } from '../ui/items/BoardItemFactory';
 import { createPanel, createSprite, createUiNode, drawPanel } from '../ui/UiFactory';
-import { SlideMinimapView } from './SlideMinimapView';
-import { chooseFollowSheep, clampViewport, positionAlongMovement, viewportAround, viewportAroundContinuous, ViewportOrigin, VIEWPORT_SIZE } from '../domain/ViewportRules';
+import { clampViewport, viewportAround, ViewportOrigin, VIEWPORT_SIZE } from '../domain/ViewportRules';
 
 const KEY_DIRECTIONS: Partial<Record<KeyCode, Direction>> = {
     [KeyCode.ARROW_UP]: 'up',
@@ -51,7 +50,10 @@ export class BoardView {
     private viewport: ViewportOrigin = { row: 0, col: 0 };
     private visualViewport: ViewportOrigin = { row: 0, col: 0 };
     private viewportInitialized = false;
-    private minimap: SlideMinimapView | null = null;
+    private viewportPanStart: Vec2 | null = null;
+    private viewportPanOrigin: ViewportOrigin | null = null;
+    private viewportPanning = false;
+    private viewportPanConsumed = false;
     private keyboardBound = false;
 
     public constructor(
@@ -82,8 +84,7 @@ export class BoardView {
         this.cellNodes.clear();
 
         if (!this.viewportInitialized) {
-            const sheep = chooseFollowSheep(state);
-            this.viewport = sheep ? viewportAround(sheep, state.rows, state.cols) : { row: 0, col: 0 };
+            this.viewport = { row: 0, col: 0 };
             this.viewportInitialized = true;
         }
         this.viewport = clampViewport(this.viewport, state.rows, state.cols);
@@ -153,6 +154,7 @@ export class BoardView {
                 if (this.options.onCellPress) {
                     cell.on(Node.EventType.TOUCH_END, (event: EventTouch) => {
                         event.propagationStopped = true;
+                        if (this.viewportPanning || this.viewportPanConsumed) return;
                         this.options.onCellPress?.(row, col);
                     });
                 }
@@ -180,28 +182,9 @@ export class BoardView {
             }
         }
         this.updateCameraPosition();
-
-        const oldMinimap = this.frame.getChildByName('SlideMinimap');
-        if (oldMinimap?.isValid) {
-            oldMinimap.active = false;
-            oldMinimap.destroy();
-        }
-        this.minimap = null;
-        if (state.rows > VIEWPORT_SIZE || state.cols > VIEWPORT_SIZE) {
-            this.minimap = SlideMinimapView.create(this.frame, state, this.visualViewport, (origin) => {
-                this.viewport = origin;
-                this.visualViewport = origin;
-                if (this.state) this.render(this.state);
-            });
-        }
     }
 
-    public followSheep(state: GameState, resolution?: TurnResolution): void {
-        const sheep = chooseFollowSheep(state, resolution);
-        if (sheep) {
-            this.viewport = viewportAround(sheep, state.rows, state.cols);
-            this.visualViewport = this.viewport;
-        }
+    public followSheep(_state: GameState, _resolution?: TurnResolution): void {
         this.viewportInitialized = true;
     }
 
@@ -214,16 +197,12 @@ export class BoardView {
     public async animateTurn(resolution: TurnResolution): Promise<void> {
         if (!this.state) return;
         const state = this.state;
-        if (state.rows > VIEWPORT_SIZE || state.cols > VIEWPORT_SIZE) {
-            await this.animateLargeMapTurn(state, resolution);
-        } else {
-            const phaseOne = resolution.movements.flatMap((movement) => {
-                const node = this.actorNodes.get(movement.key);
-                if (!node) return [];
-                return [this.tweenPosition(node, this.positionFor(movement.to.row, movement.to.col, state), 0.35)];
-            });
-            await Promise.all(phaseOne);
-        }
+        const phaseOne = resolution.movements.flatMap((movement) => {
+            const node = this.actorNodes.get(movement.key);
+            if (!node) return [];
+            return [this.tweenPosition(node, this.positionFor(movement.to.row, movement.to.col, state), 0.35)];
+        });
+        await Promise.all(phaseOne);
 
         const effects: Array<Promise<void>> = [];
         resolution.events.escaped.forEach((key) => {
@@ -251,59 +230,11 @@ export class BoardView {
         await Promise.all(effects);
     }
 
-    private async animateLargeMapTurn(state: GameState, resolution: TurnResolution): Promise<void> {
-        const sheepMovements = resolution.movements.filter((movement) => movement.kind === 'sheep');
-        const distance = (movement: TurnResolution['movements'][number]): number => (
-            Math.abs(movement.to.row - movement.from.row) + Math.abs(movement.to.col - movement.from.col)
-        );
-        const followed = [...sheepMovements].sort((left, right) => distance(right) - distance(left))[0];
-        if (!followed || distance(followed) === 0) {
-            await Promise.all(resolution.movements.flatMap((movement) => {
-                const node = this.actorNodes.get(movement.key);
-                return node ? [this.tweenPosition(node, this.positionFor(movement.to.row, movement.to.col, state), 0.35)] : [];
-            }));
-            return;
-        }
-
-        const movementByKey = new Map(resolution.movements.map((movement) => [movement.key, movement]));
-        const moveEntities = (entities: Entity[], progress: number): Entity[] => entities.map((entity) => {
-            const movement = movementByKey.get(entity.key);
-            return movement ? { ...entity, ...positionAlongMovement(movement, progress) } : { ...entity };
-        });
-        const update = (progress: number): void => {
-            const followedPosition = positionAlongMovement(followed, progress);
-            const visualOrigin = viewportAroundContinuous(followedPosition, state.rows, state.cols);
-            const viewport = clampViewport(visualOrigin, state.rows, state.cols);
-            const intermediate = {
-                ...state,
-                sheep: moveEntities(state.sheep, progress),
-                wolves: moveEntities(state.wolves, progress),
-                obstacles: moveEntities(state.obstacles, progress),
-                boxes: moveEntities(state.boxes, progress),
-            };
-            this.viewport = viewport;
-            this.visualViewport = visualOrigin;
-            this.viewportInitialized = true;
-            this.updateRenderedPositions(intermediate);
-        };
-        await new Promise<void>((resolve) => {
-            const driver = { progress: 0 };
-            tween(driver)
-                .to(0.35, { progress: 1 }, {
-                    easing: 'cubicOut',
-                    onUpdate: (target) => update(target?.progress ?? 0),
-                })
-                .call(() => resolve())
-                .start();
-        });
-    }
-
     private updateRenderedPositions(state: GameState): void {
         for (const entity of [...state.obstacles, ...state.boxes, ...state.sheep, ...state.wolves]) {
             this.actorNodes.get(entity.key)?.setPosition(this.positionFor(entity.row, entity.col, state));
         }
         this.updateCameraPosition();
-        this.minimap?.update(state, this.visualViewport);
     }
 
     private updateCameraPosition(): void {
@@ -365,11 +296,10 @@ export class BoardView {
     }
 
     public getMinimapNode(): Node | null {
-        return this.minimap?.root ?? null;
+        return null;
     }
 
     public resolveGuideTarget(name: string): Node | null {
-        if (name === 'minimap') return this.getMinimapNode();
         return null;
     }
 
@@ -444,12 +374,83 @@ export class BoardView {
         this.keyboardBound = false;
     }
 
+    private clampContinuousViewport(origin: ViewportOrigin): ViewportOrigin {
+        if (!this.state) return { row: 0, col: 0 };
+        return {
+            row: Math.max(0, Math.min(Math.max(0, this.state.rows - VIEWPORT_SIZE), origin.row)),
+            col: Math.max(0, Math.min(Math.max(0, this.state.cols - VIEWPORT_SIZE), origin.col)),
+        };
+    }
+
+    private isLargeMap(): boolean {
+        return !!this.state && (this.state.rows > VIEWPORT_SIZE || this.state.cols > VIEWPORT_SIZE);
+    }
+
+    private touchCenter(event: EventTouch): Vec2 | null {
+        const touches = event.getTouches();
+        if (touches.length < 2) return null;
+        const first = touches[0].getUILocation();
+        const second = touches[1].getUILocation();
+        return new Vec2((first.x + second.x) / 2, (first.y + second.y) / 2);
+    }
+
+    private startViewportPan(event: EventTouch): boolean {
+        const center = this.touchCenter(event);
+        if (!this.isLargeMap() || !center) return false;
+        this.viewportPanStart = center;
+        this.viewportPanOrigin = { row: this.visualViewport.row, col: this.visualViewport.col };
+        this.viewportPanning = true;
+        this.viewportPanConsumed = true;
+        this.touchStart = null;
+        event.propagationStopped = true;
+        return true;
+    }
+
+    private updateViewportPan(event: EventTouch): boolean {
+        if (!this.viewportPanning || !this.state || !this.viewportPanStart) return false;
+        const center = this.touchCenter(event);
+        if (!center) {
+            this.viewportPanning = false;
+            return true;
+        }
+        const stride = this.cellSize + this.gap;
+        const origin = this.viewportPanOrigin ?? this.visualViewport;
+        const next = this.clampContinuousViewport({
+            row: origin.row + (center.y - this.viewportPanStart.y) / stride,
+            col: origin.col - (center.x - this.viewportPanStart.x) / stride,
+        });
+        this.visualViewport = next;
+        this.viewport = clampViewport(next, this.state.rows, this.state.cols);
+        this.updateCameraPosition();
+        event.propagationStopped = true;
+        return true;
+    }
+
+    private endViewportPan(): void {
+        this.viewportPanning = false;
+        this.viewportPanConsumed = false;
+        this.viewportPanStart = null;
+        this.viewportPanOrigin = null;
+        this.touchStart = null;
+    }
+
     private bindInput(): void {
-        if (!this.options.onSwipe) return;
         this.frame.on(Node.EventType.TOUCH_START, (event: EventTouch) => {
+            if (this.startViewportPan(event)) return;
+            if (!this.options.onSwipe) return;
+            this.viewportPanConsumed = false;
             this.touchStart = event.getUILocation();
         });
+        this.frame.on(Node.EventType.TOUCH_MOVE, (event: EventTouch) => {
+            if (this.updateViewportPan(event)) return;
+            this.startViewportPan(event);
+        });
         const finishSwipe = (event: EventTouch): void => {
+            if (this.viewportPanning || this.viewportPanConsumed) {
+                this.endViewportPan();
+                return;
+            }
+            if (!this.options.onSwipe) return;
             if (!this.touchStart) return;
             const end = event.getUILocation();
             const dx = end.x - this.touchStart.x;
@@ -463,8 +464,10 @@ export class BoardView {
         };
         this.frame.on(Node.EventType.TOUCH_END, finishSwipe);
         this.frame.on(Node.EventType.TOUCH_CANCEL, finishSwipe);
-        input.on(Input.EventType.KEY_DOWN, this.onKeyDown, this);
-        this.keyboardBound = true;
+        if (this.options.onSwipe) {
+            input.on(Input.EventType.KEY_DOWN, this.onKeyDown, this);
+            this.keyboardBound = true;
+        }
     }
 
     private onKeyDown(event: EventKeyboard): void {

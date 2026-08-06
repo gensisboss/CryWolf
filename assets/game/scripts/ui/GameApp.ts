@@ -321,7 +321,6 @@ export class GameApp extends Component {
         const resolution = resolveTurn(this.state, direction);
         await this.board.animateTurn(resolution);
         this.state = resolution.state;
-        this.board.followSheep(this.state, resolution);
         this.board.render(this.state);
         this.gameLogic.updateHud(this.state);
         this.isMoving = false;
