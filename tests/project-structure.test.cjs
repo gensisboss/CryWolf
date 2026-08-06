@@ -518,7 +518,8 @@ test('BoardView builds the full map and pans the camera with two fingers', () =>
     assert.match(boardView, /createPanel\(boardPanel, 'MapBase', mapWidth, mapHeight, 0, 0/);
     assert.match(boardView, /col - \(state\.cols - 1\) \/ 2/);
     assert.match(boardView, /state\.rows - 1\) \/ 2 - row/);
-    assert.match(boardView, /parent\.getComponent\(Mask\) \?\? parent\.addComponent\(Mask\)/);
+    assert.doesNotMatch(boardView, /Mask/);
+    assert.doesNotMatch(boardView, /GRAPHICS_RECT/);
     assert.match(boardView, /event\.getTouches\(\)/);
     assert.match(boardView, /startCameraPan/);
     assert.match(boardView, /updateCameraPan/);

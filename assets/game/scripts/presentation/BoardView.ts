@@ -6,7 +6,6 @@ import {
     input,
     Input,
     KeyCode,
-    Mask,
     Node,
     tween,
     UITransform,
@@ -64,8 +63,6 @@ export class BoardView {
         private readonly items: BoardItemFactory,
         private readonly options: BoardViewOptions,
     ) {
-        const viewportMask = parent.getComponent(Mask) ?? parent.addComponent(Mask);
-        viewportMask.type = Mask.Type.GRAPHICS_RECT;
         this.frame = createUiNode(parent, 'BoardFrame', options.width, options.height);
         this.border = createUiNode(this.frame, 'BoardFrameBorder', options.width, options.height);
         drawPanel(this.border, options.width - 2, options.height - 2, {
@@ -75,8 +72,6 @@ export class BoardView {
             radius: 8,
         });
         this.content = createUiNode(this.frame, 'BoardWorldRoot', options.width - 16, options.height - 16);
-        const mask = this.content.addComponent(Mask);
-        mask.type = Mask.Type.GRAPHICS_RECT;
         this.border.setSiblingIndex(this.content.getSiblingIndex() + 1);
         this.bindInput();
     }
