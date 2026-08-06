@@ -497,7 +497,7 @@ test('each screen and popup has dedicated UI binding and logic classes', () => {
     });
 });
 
-test('BoardView builds the full bounded map and enables two-finger viewport panning', () => {
+test('BoardView builds the full map without a six by six viewport window', () => {
     const boardView = fs.readFileSync(
         path.join(projectRoot, 'assets', 'game', 'scripts', 'presentation', 'BoardView.ts'),
         'utf8',
@@ -505,17 +505,17 @@ test('BoardView builds the full bounded map and enables two-finger viewport pann
     assert.match(boardView, /row = 0; row < state\.rows/);
     assert.match(boardView, /col = 0; col < state\.cols/);
     assert.doesNotMatch(boardView, /this\.render\(intermediate/);
-    assert.match(boardView, /this\.boardPanel\.setPosition\(-this\.visualViewport\.col \* stride/);
+    assert.match(boardView, /this\.boardPanel\.setPosition\(0, 0, 0\)/);
     assert.match(boardView, /this\.content\.getComponent\(UITransform\)!\.setContentSize\(boardWidth, boardHeight\)/);
     assert.match(boardView, /this\.border\.setSiblingIndex\(this\.content\.getSiblingIndex\(\) \+ 1\)/);
     assert.match(boardView, /this\.border\.getComponent\(UITransform\)!\.setContentSize\(boardWidth, boardHeight\)/);
-    assert.match(boardView, /const mapWidth = state\.cols \* this\.cellSize/);
-    assert.match(boardView, /const mapHeight = state\.rows \* this\.cellSize/);
-    assert.match(boardView, /createPanel\(boardPanel, 'MapBase', mapWidth, mapHeight, mapCenterX, mapCenterY/);
-    assert.match(boardView, /this\.state\.rows > VIEWPORT_SIZE \|\| this\.state\.cols > VIEWPORT_SIZE/);
-    assert.match(boardView, /event\.getTouches\(\)/);
-    assert.match(boardView, /startViewportPan/);
-    assert.match(boardView, /updateViewportPan/);
+    assert.match(boardView, /const boardWidth = state\.cols \* this\.cellSize/);
+    assert.match(boardView, /const boardHeight = state\.rows \* this\.cellSize/);
+    assert.match(boardView, /createPanel\(boardPanel, 'MapBase', mapWidth, mapHeight, 0, 0/);
+    assert.match(boardView, /col - \(state\.cols - 1\) \/ 2/);
+    assert.match(boardView, /state\.rows - 1\) \/ 2 - row/);
+    assert.doesNotMatch(boardView, /VIEWPORT_SIZE/);
+    assert.doesNotMatch(boardView, /startViewportPan/);
     assert.doesNotMatch(boardView, /SlideMinimapView\.create/);
 });
 

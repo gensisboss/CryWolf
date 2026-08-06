@@ -19,7 +19,8 @@ import { Direction, Entity, GameState, TurnResolution } from '../domain/GameType
 import { AssetCatalog } from './AssetCatalog';
 import { BoardItemFactory } from '../ui/items/BoardItemFactory';
 import { createPanel, createSprite, createUiNode, drawPanel } from '../ui/UiFactory';
-import { clampViewport, viewportAround, ViewportOrigin, VIEWPORT_SIZE } from '../domain/ViewportRules';
+
+const BOARD_SIZE_BASE_CELLS = 6;
 
 const KEY_DIRECTIONS: Partial<Record<KeyCode, Direction>> = {
     [KeyCode.ARROW_UP]: 'up',
@@ -47,13 +48,6 @@ export class BoardView {
     private state: GameState | null = null;
     private cellSize = 44;
     private gap = 3;
-    private viewport: ViewportOrigin = { row: 0, col: 0 };
-    private visualViewport: ViewportOrigin = { row: 0, col: 0 };
-    private viewportInitialized = false;
-    private viewportPanStart: Vec2 | null = null;
-    private viewportPanOrigin: ViewportOrigin | null = null;
-    private viewportPanning = false;
-    private viewportPanConsumed = false;
     private keyboardBound = false;
 
     public constructor(
@@ -77,32 +71,25 @@ export class BoardView {
         this.bindInput();
     }
 
-    public render(state: GameState, visualOrigin?: ViewportOrigin): void {
+    public render(state: GameState): void {
         this.state = state;
         this.content.removeAllChildren();
         this.actorNodes.clear();
         this.cellNodes.clear();
 
-        if (!this.viewportInitialized) {
-            this.viewport = { row: 0, col: 0 };
-            this.viewportInitialized = true;
-        }
-        this.viewport = clampViewport(this.viewport, state.rows, state.cols);
-        this.visualViewport = visualOrigin ?? this.viewport;
-
-        const visibleRows = Math.min(VIEWPORT_SIZE, state.rows);
-        const visibleCols = Math.min(VIEWPORT_SIZE, state.cols);
+        const sizingRows = Math.min(BOARD_SIZE_BASE_CELLS, state.rows);
+        const sizingCols = Math.min(BOARD_SIZE_BASE_CELLS, state.cols);
         this.gap = 3;
         const usableWidth = this.options.width - 32;
         const usableHeight = this.options.height - 32;
         this.cellSize = Math.max(20, Math.min(
             44,
-            (usableWidth - this.gap * (visibleCols - 1)) / visibleCols,
-            (usableHeight - this.gap * (visibleRows - 1)) / visibleRows,
+            (usableWidth - this.gap * (sizingCols - 1)) / sizingCols,
+            (usableHeight - this.gap * (sizingRows - 1)) / sizingRows,
         ));
 
-        const boardWidth = visibleCols * this.cellSize + (visibleCols - 1) * this.gap + 16;
-        const boardHeight = visibleRows * this.cellSize + (visibleRows - 1) * this.gap + 16;
+        const boardWidth = state.cols * this.cellSize + (state.cols - 1) * this.gap + 16;
+        const boardHeight = state.rows * this.cellSize + (state.rows - 1) * this.gap + 16;
         this.content.getComponent(UITransform)!.setContentSize(boardWidth, boardHeight);
         this.border.getComponent(UITransform)!.setContentSize(boardWidth, boardHeight);
         drawPanel(this.border, boardWidth - 2, boardHeight - 2, {
@@ -111,13 +98,10 @@ export class BoardView {
             lineWidth: 3,
             radius: 8,
         });
-        const stride = this.cellSize + this.gap;
-        const mapWidth = state.cols * this.cellSize + (state.cols - 1) * this.gap + 16;
-        const mapHeight = state.rows * this.cellSize + (state.rows - 1) * this.gap + 16;
-        const mapCenterX = (state.cols - visibleCols) * stride / 2;
-        const mapCenterY = -(state.rows - visibleRows) * stride / 2;
+        const mapWidth = boardWidth;
+        const mapHeight = boardHeight;
         const boardPanel = createUiNode(this.content, 'BoardPanel', mapWidth, mapHeight);
-        const mapBase = createPanel(boardPanel, 'MapBase', mapWidth, mapHeight, mapCenterX, mapCenterY, {
+        const mapBase = createPanel(boardPanel, 'MapBase', mapWidth, mapHeight, 0, 0, {
             fill: new Color(52, 82, 45, 242),
             stroke: new Color(49, 42, 25, 245),
             lineWidth: 3,
@@ -154,7 +138,6 @@ export class BoardView {
                 if (this.options.onCellPress) {
                     cell.on(Node.EventType.TOUCH_END, (event: EventTouch) => {
                         event.propagationStopped = true;
-                        if (this.viewportPanning || this.viewportPanConsumed) return;
                         this.options.onCellPress?.(row, col);
                     });
                 }
@@ -185,13 +168,9 @@ export class BoardView {
     }
 
     public followSheep(_state: GameState, _resolution?: TurnResolution): void {
-        this.viewportInitialized = true;
     }
 
-    public focusCell(row: number, col: number, state: GameState): void {
-        this.viewport = viewportAround({ row, col }, state.rows, state.cols);
-        this.visualViewport = this.viewport;
-        this.viewportInitialized = true;
+    public focusCell(_row: number, _col: number, _state: GameState): void {
     }
 
     public async animateTurn(resolution: TurnResolution): Promise<void> {
@@ -239,8 +218,7 @@ export class BoardView {
 
     private updateCameraPosition(): void {
         if (!this.boardPanel) return;
-        const stride = this.cellSize + this.gap;
-        this.boardPanel.setPosition(-this.visualViewport.col * stride, this.visualViewport.row * stride, 0);
+        this.boardPanel.setPosition(0, 0, 0);
     }
 
     private decorateMapBase(node: Node, width: number, height: number): void {
@@ -269,7 +247,6 @@ export class BoardView {
             }
         });
         await Promise.all(moves);
-        this.followSheep(target);
         this.render(target);
 
         const fades = restoredKeys.flatMap((key) => {
@@ -374,82 +351,12 @@ export class BoardView {
         this.keyboardBound = false;
     }
 
-    private clampContinuousViewport(origin: ViewportOrigin): ViewportOrigin {
-        if (!this.state) return { row: 0, col: 0 };
-        return {
-            row: Math.max(0, Math.min(Math.max(0, this.state.rows - VIEWPORT_SIZE), origin.row)),
-            col: Math.max(0, Math.min(Math.max(0, this.state.cols - VIEWPORT_SIZE), origin.col)),
-        };
-    }
-
-    private isLargeMap(): boolean {
-        return !!this.state && (this.state.rows > VIEWPORT_SIZE || this.state.cols > VIEWPORT_SIZE);
-    }
-
-    private touchCenter(event: EventTouch): Vec2 | null {
-        const touches = event.getTouches();
-        if (touches.length < 2) return null;
-        const first = touches[0].getUILocation();
-        const second = touches[1].getUILocation();
-        return new Vec2((first.x + second.x) / 2, (first.y + second.y) / 2);
-    }
-
-    private startViewportPan(event: EventTouch): boolean {
-        const center = this.touchCenter(event);
-        if (!this.isLargeMap() || !center) return false;
-        this.viewportPanStart = center;
-        this.viewportPanOrigin = { row: this.visualViewport.row, col: this.visualViewport.col };
-        this.viewportPanning = true;
-        this.viewportPanConsumed = true;
-        this.touchStart = null;
-        event.propagationStopped = true;
-        return true;
-    }
-
-    private updateViewportPan(event: EventTouch): boolean {
-        if (!this.viewportPanning || !this.state || !this.viewportPanStart) return false;
-        const center = this.touchCenter(event);
-        if (!center) {
-            this.viewportPanning = false;
-            return true;
-        }
-        const stride = this.cellSize + this.gap;
-        const origin = this.viewportPanOrigin ?? this.visualViewport;
-        const next = this.clampContinuousViewport({
-            row: origin.row + (center.y - this.viewportPanStart.y) / stride,
-            col: origin.col - (center.x - this.viewportPanStart.x) / stride,
-        });
-        this.visualViewport = next;
-        this.viewport = clampViewport(next, this.state.rows, this.state.cols);
-        this.updateCameraPosition();
-        event.propagationStopped = true;
-        return true;
-    }
-
-    private endViewportPan(): void {
-        this.viewportPanning = false;
-        this.viewportPanConsumed = false;
-        this.viewportPanStart = null;
-        this.viewportPanOrigin = null;
-        this.touchStart = null;
-    }
-
     private bindInput(): void {
         this.frame.on(Node.EventType.TOUCH_START, (event: EventTouch) => {
-            if (this.startViewportPan(event)) return;
             if (!this.options.onSwipe) return;
-            this.viewportPanConsumed = false;
             this.touchStart = event.getUILocation();
         });
-        this.frame.on(Node.EventType.TOUCH_MOVE, (event: EventTouch) => {
-            if (this.updateViewportPan(event)) return;
-            this.startViewportPan(event);
-        });
         const finishSwipe = (event: EventTouch): void => {
-            if (this.viewportPanning || this.viewportPanConsumed) {
-                this.endViewportPan();
-                return;
-            }
             if (!this.options.onSwipe) return;
             if (!this.touchStart) return;
             const end = event.getUILocation();
@@ -478,11 +385,9 @@ export class BoardView {
 
     private positionFor(row: number, col: number, state: GameState): Vec3 {
         const stride = this.cellSize + this.gap;
-        const visibleRows = Math.min(VIEWPORT_SIZE, state.rows);
-        const visibleCols = Math.min(VIEWPORT_SIZE, state.cols);
         return new Vec3(
-            (col - (visibleCols - 1) / 2) * stride,
-            ((visibleRows - 1) / 2 - row) * stride,
+            (col - (state.cols - 1) / 2) * stride,
+            ((state.rows - 1) / 2 - row) * stride,
             0,
         );
     }
