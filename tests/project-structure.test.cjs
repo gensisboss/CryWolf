@@ -513,6 +513,8 @@ test('BoardView builds the full map and pans the camera with two fingers', () =>
     assert.match(boardView, /this\.border\.getComponent\(UITransform\)!\.setContentSize\(boardWidth, boardHeight\)/);
     assert.match(boardView, /const boardWidth = state\.cols \* this\.cellSize/);
     assert.match(boardView, /const boardHeight = state\.rows \* this\.cellSize/);
+    assert.match(boardView, /const BOARD_RENDER_SCALE = 1\.5/);
+    assert.match(boardView, /\* BOARD_RENDER_SCALE/);
     assert.match(boardView, /createPanel\(boardPanel, 'MapBase', mapWidth, mapHeight, 0, 0/);
     assert.match(boardView, /col - \(state\.cols - 1\) \/ 2/);
     assert.match(boardView, /state\.rows - 1\) \/ 2 - row/);

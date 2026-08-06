@@ -21,6 +21,7 @@ import { BoardItemFactory } from '../ui/items/BoardItemFactory';
 import { createPanel, createSprite, createUiNode, drawPanel } from '../ui/UiFactory';
 
 const BOARD_SIZE_BASE_CELLS = 6;
+const BOARD_RENDER_SCALE = 1.5;
 
 const KEY_DIRECTIONS: Partial<Record<KeyCode, Direction>> = {
     [KeyCode.ARROW_UP]: 'up',
@@ -95,7 +96,7 @@ export class BoardView {
             44,
             (usableWidth - this.gap * (sizingCols - 1)) / sizingCols,
             (usableHeight - this.gap * (sizingRows - 1)) / sizingRows,
-        ));
+        )) * BOARD_RENDER_SCALE;
 
         const boardWidth = state.cols * this.cellSize + (state.cols - 1) * this.gap + 16;
         const boardHeight = state.rows * this.cellSize + (state.rows - 1) * this.gap + 16;
