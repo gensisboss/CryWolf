@@ -1,5 +1,5 @@
 import { Label, Node } from 'cc';
-import { contentRoot, requireLabel, requireNode } from '../core/UiBinding';
+import { contentRoot, requireNode } from '../core/UiBinding';
 
 export class EditorScreenUI {
     public readonly root: Node;
@@ -13,7 +13,6 @@ export class EditorScreenUI {
     public readonly boardHost: Node;
     public readonly editorTabs: Node;
     public readonly palette: Node;
-    public readonly editorMessage: Label;
 
     public constructor(screenRoot: Node) {
         this.root = screenRoot;
@@ -27,6 +26,5 @@ export class EditorScreenUI {
         this.boardHost = requireNode(this.content, 'MiddleContainer/BoardHost');
         this.editorTabs = requireNode(this.bottom, 'EditorTabs');
         this.palette = requireNode(this.bottom, 'Palette');
-        this.editorMessage = requireLabel(requireNode(this.bottom, 'EditorMessage'));
     }
 }

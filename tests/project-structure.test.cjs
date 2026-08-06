@@ -435,8 +435,8 @@ test('prefab nodes never mix sprite and label rendering components', () => {
 test('prefab UI panels and commands use dedicated sprite assets', () => {
     const expectedByPrefab = {
         'screens/UIMain': ['StartButton', 'EditorButton'],
-        'screens/UIGame': ['TopPanel', 'SeasonBar', 'SheepStatus', 'GoalStatus', 'WolfStatus', 'MessageBar'],
-        'screens/UIEditor': ['Header', 'SizeBar', 'GoalMinus', 'GoalPlus', 'ResizeMap', 'ClearButton', 'PlayButton', 'SaveButton', 'EditorTabs', 'EditorMessage'],
+        'screens/UIGame': ['TopPanel', 'SeasonBar', 'SheepStatus', 'GoalStatus', 'WolfStatus'],
+        'screens/UIEditor': ['Header', 'SizeBar', 'GoalMinus', 'GoalPlus', 'ResizeMap', 'ClearButton', 'PlayButton', 'SaveButton', 'EditorTabs'],
         'screens/UIGuide': ['GuideShadeTop', 'GuideShadeBottom', 'GuideShadeLeft', 'GuideShadeRight', 'GuideDialog', 'GuideGrandpa'],
         'popups/UIResultModal': ['ModalShade', 'ModalPanel'],
     };

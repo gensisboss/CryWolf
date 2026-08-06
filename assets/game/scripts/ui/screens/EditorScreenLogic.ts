@@ -235,7 +235,7 @@ export class EditorScreenLogic extends UiLogicBase {
     }
 
     private updateEditorMessage(): void {
-        if (this.ui) this.ui.editorMessage.string = this.editorMessage;
+        void this.editorMessage;
     }
 
     private async saveEditorLevel(): Promise<void> {

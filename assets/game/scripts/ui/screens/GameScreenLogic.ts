@@ -79,7 +79,7 @@ export class GameScreenLogic extends UiLogicBase {
     }
 
     public setMessage(text: string): void {
-        this.ui.messageLabel.string = text;
+        void text;
     }
 
     public updateUndoButton(enabled: boolean): void {

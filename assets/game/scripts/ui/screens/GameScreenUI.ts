@@ -19,19 +19,19 @@ export class GameScreenUI {
     public readonly sheepLabel: Label;
     public readonly goalLabel: Label;
     public readonly wolfLabel: Label;
-    public readonly messageLabel: Label;
 
     public constructor(screenRoot: Node) {
         this.root = screenRoot;
         this.content = contentRoot(screenRoot);
         this.top = requireNode(this.content, 'TopContainer');
         this.bottom = requireNode(this.content, 'BottomContainer');
-        this.homeButton = requireNode(this.top, 'HomeButton');
-        this.replayButton = requireNode(this.top, 'ReplayButton');
-        this.previousButton = requireNode(this.top, 'PreviousButton');
-        this.nextButton = requireNode(this.top, 'NextButton');
-        this.undoButton = requireNode(this.top, 'UndoButton');
-        this.settingButton = requireNode(this.top, 'SettingButton');
+        const topPanel = requireNode(this.top, 'TopPanel');
+        this.homeButton = requireNode(topPanel, 'HomeButton');
+        this.replayButton = requireNode(topPanel, 'ReplayButton');
+        this.previousButton = requireNode(topPanel, 'PreviousButton');
+        this.nextButton = requireNode(topPanel, 'NextButton');
+        this.undoButton = requireNode(topPanel, 'UndoButton');
+        this.settingButton = requireNode(topPanel, 'SettingButton');
         this.season = requireNode(this.top, 'SeasonBar');
         this.levelNumber = requireNode(this.season, 'LevelNumber').getComponent(Label)!;
         this.levelTitle = requireNode(this.season, 'LevelTitle').getComponent(Label)!;
@@ -39,6 +39,5 @@ export class GameScreenUI {
         this.sheepLabel = requireLabel(requireNode(this.bottom, 'SheepStatus'));
         this.goalLabel = requireLabel(requireNode(this.bottom, 'GoalStatus'));
         this.wolfLabel = requireLabel(requireNode(this.bottom, 'WolfStatus'));
-        this.messageLabel = requireLabel(requireNode(this.bottom, 'MessageBar'));
     }
 }
