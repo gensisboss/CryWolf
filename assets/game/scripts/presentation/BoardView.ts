@@ -48,6 +48,13 @@ export class BoardView {
     private state: GameState | null = null;
     private cellSize = 44;
     private gap = 3;
+    private boardWidth = 0;
+    private boardHeight = 0;
+    private cameraOffset = new Vec3(0, 0, 0);
+    private cameraPanStart: Vec2 | null = null;
+    private cameraPanOrigin: Vec3 | null = null;
+    private cameraPanning = false;
+    private cameraPanConsumed = false;
     private keyboardBound = false;
 
     public constructor(
@@ -56,6 +63,8 @@ export class BoardView {
         private readonly items: BoardItemFactory,
         private readonly options: BoardViewOptions,
     ) {
+        const viewportMask = parent.getComponent(Mask) ?? parent.addComponent(Mask);
+        viewportMask.type = Mask.Type.GRAPHICS_RECT;
         this.frame = createUiNode(parent, 'BoardFrame', options.width, options.height);
         this.border = createUiNode(this.frame, 'BoardFrameBorder', options.width, options.height);
         drawPanel(this.border, options.width - 2, options.height - 2, {
@@ -90,6 +99,9 @@ export class BoardView {
 
         const boardWidth = state.cols * this.cellSize + (state.cols - 1) * this.gap + 16;
         const boardHeight = state.rows * this.cellSize + (state.rows - 1) * this.gap + 16;
+        this.boardWidth = boardWidth;
+        this.boardHeight = boardHeight;
+        this.frame.getComponent(UITransform)!.setContentSize(boardWidth, boardHeight);
         this.content.getComponent(UITransform)!.setContentSize(boardWidth, boardHeight);
         this.border.getComponent(UITransform)!.setContentSize(boardWidth, boardHeight);
         drawPanel(this.border, boardWidth - 2, boardHeight - 2, {
@@ -138,6 +150,7 @@ export class BoardView {
                 if (this.options.onCellPress) {
                     cell.on(Node.EventType.TOUCH_END, (event: EventTouch) => {
                         event.propagationStopped = true;
+                        if (this.cameraPanning || this.cameraPanConsumed) return;
                         this.options.onCellPress?.(row, col);
                     });
                 }
@@ -217,8 +230,9 @@ export class BoardView {
     }
 
     private updateCameraPosition(): void {
-        if (!this.boardPanel) return;
-        this.boardPanel.setPosition(0, 0, 0);
+        this.cameraOffset = this.clampCameraOffset(this.cameraOffset);
+        this.frame.setPosition(this.cameraOffset);
+        this.boardPanel?.setPosition(0, 0, 0);
     }
 
     private decorateMapBase(node: Node, width: number, height: number): void {
@@ -351,12 +365,77 @@ export class BoardView {
         this.keyboardBound = false;
     }
 
+    private clampCameraOffset(offset: Vec3): Vec3 {
+        const maxX = Math.max(0, (this.boardWidth - this.options.width) / 2);
+        const maxY = Math.max(0, (this.boardHeight - this.options.height) / 2);
+        return new Vec3(
+            Math.max(-maxX, Math.min(maxX, offset.x)),
+            Math.max(-maxY, Math.min(maxY, offset.y)),
+            0,
+        );
+    }
+
+    private touchCenter(event: EventTouch): Vec2 | null {
+        const touches = event.getTouches();
+        if (touches.length < 2) return null;
+        const first = touches[0].getUILocation();
+        const second = touches[1].getUILocation();
+        return new Vec2((first.x + second.x) / 2, (first.y + second.y) / 2);
+    }
+
+    private startCameraPan(event: EventTouch): boolean {
+        const center = this.touchCenter(event);
+        if (!center) return false;
+        this.cameraPanStart = center;
+        this.cameraPanOrigin = this.cameraOffset.clone();
+        this.cameraPanning = true;
+        this.cameraPanConsumed = true;
+        this.touchStart = null;
+        event.propagationStopped = true;
+        return true;
+    }
+
+    private updateCameraPan(event: EventTouch): boolean {
+        if (!this.cameraPanning || !this.cameraPanStart || !this.cameraPanOrigin) return false;
+        const center = this.touchCenter(event);
+        if (!center) {
+            this.cameraPanning = false;
+            return true;
+        }
+        this.cameraOffset = this.clampCameraOffset(new Vec3(
+            this.cameraPanOrigin.x + center.x - this.cameraPanStart.x,
+            this.cameraPanOrigin.y + center.y - this.cameraPanStart.y,
+            0,
+        ));
+        this.frame.setPosition(this.cameraOffset);
+        event.propagationStopped = true;
+        return true;
+    }
+
+    private endCameraPan(): void {
+        this.cameraPanning = false;
+        this.cameraPanConsumed = false;
+        this.cameraPanStart = null;
+        this.cameraPanOrigin = null;
+        this.touchStart = null;
+    }
+
     private bindInput(): void {
         this.frame.on(Node.EventType.TOUCH_START, (event: EventTouch) => {
+            if (this.startCameraPan(event)) return;
             if (!this.options.onSwipe) return;
+            this.cameraPanConsumed = false;
             this.touchStart = event.getUILocation();
         });
+        this.frame.on(Node.EventType.TOUCH_MOVE, (event: EventTouch) => {
+            if (this.updateCameraPan(event)) return;
+            this.startCameraPan(event);
+        });
         const finishSwipe = (event: EventTouch): void => {
+            if (this.cameraPanning || this.cameraPanConsumed) {
+                this.endCameraPan();
+                return;
+            }
             if (!this.options.onSwipe) return;
             if (!this.touchStart) return;
             const end = event.getUILocation();

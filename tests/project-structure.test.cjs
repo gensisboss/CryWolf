@@ -497,7 +497,7 @@ test('each screen and popup has dedicated UI binding and logic classes', () => {
     });
 });
 
-test('BoardView builds the full map without a six by six viewport window', () => {
+test('BoardView builds the full map and pans the camera with two fingers', () => {
     const boardView = fs.readFileSync(
         path.join(projectRoot, 'assets', 'game', 'scripts', 'presentation', 'BoardView.ts'),
         'utf8',
@@ -505,8 +505,10 @@ test('BoardView builds the full map without a six by six viewport window', () =>
     assert.match(boardView, /row = 0; row < state\.rows/);
     assert.match(boardView, /col = 0; col < state\.cols/);
     assert.doesNotMatch(boardView, /this\.render\(intermediate/);
-    assert.match(boardView, /this\.boardPanel\.setPosition\(0, 0, 0\)/);
+    assert.match(boardView, /this\.frame\.setPosition\(this\.cameraOffset\)/);
+    assert.match(boardView, /this\.boardPanel\?\.setPosition\(0, 0, 0\)/);
     assert.match(boardView, /this\.content\.getComponent\(UITransform\)!\.setContentSize\(boardWidth, boardHeight\)/);
+    assert.match(boardView, /this\.frame\.getComponent\(UITransform\)!\.setContentSize\(boardWidth, boardHeight\)/);
     assert.match(boardView, /this\.border\.setSiblingIndex\(this\.content\.getSiblingIndex\(\) \+ 1\)/);
     assert.match(boardView, /this\.border\.getComponent\(UITransform\)!\.setContentSize\(boardWidth, boardHeight\)/);
     assert.match(boardView, /const boardWidth = state\.cols \* this\.cellSize/);
@@ -514,6 +516,11 @@ test('BoardView builds the full map without a six by six viewport window', () =>
     assert.match(boardView, /createPanel\(boardPanel, 'MapBase', mapWidth, mapHeight, 0, 0/);
     assert.match(boardView, /col - \(state\.cols - 1\) \/ 2/);
     assert.match(boardView, /state\.rows - 1\) \/ 2 - row/);
+    assert.match(boardView, /parent\.getComponent\(Mask\) \?\? parent\.addComponent\(Mask\)/);
+    assert.match(boardView, /event\.getTouches\(\)/);
+    assert.match(boardView, /startCameraPan/);
+    assert.match(boardView, /updateCameraPan/);
+    assert.match(boardView, /clampCameraOffset/);
     assert.doesNotMatch(boardView, /VIEWPORT_SIZE/);
     assert.doesNotMatch(boardView, /startViewportPan/);
     assert.doesNotMatch(boardView, /SlideMinimapView\.create/);
