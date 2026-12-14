@@ -13,6 +13,7 @@ export class EditorScreenUI {
     public readonly boardHost: Node;
     public readonly editorTabs: Node;
     public readonly palette: Node;
+    public readonly message: Label;
 
     public constructor(screenRoot: Node) {
         this.root = screenRoot;
@@ -26,5 +27,6 @@ export class EditorScreenUI {
         this.boardHost = requireNode(this.content, 'MiddleContainer/BoardHost');
         this.editorTabs = requireNode(this.bottom, 'EditorTabs');
         this.palette = requireNode(this.bottom, 'Palette');
+        this.message = requireNode(this.bottom, 'EditorMessage').getComponent(Label)!;
     }
 }

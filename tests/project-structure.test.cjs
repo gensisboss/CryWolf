@@ -63,7 +63,8 @@ test('project uses a 1080 x 1920 adaptive portrait design resolution', () => {
 test('all runtime JSON and art resources were imported into the resources bundle', () => {
     const artDirectory = path.join(projectRoot, 'assets', 'resources', 'art');
     const pngFiles = fs.readdirSync(artDirectory).filter((name) => name.endsWith('.png'));
-    assert.equal(pngFiles.length, 60);
+    assert.equal(pngFiles.length, 61);
+    assert.ok(pngFiles.includes('title-logo.png'));
     assert.ok(pngFiles.includes('button-undo.png'));
     for (let index = 1; index <= 12; index += 1) {
         assert.ok(pngFiles.includes(`grass-tile-${index}.png`));
@@ -75,7 +76,11 @@ test('all runtime JSON and art resources were imported into the resources bundle
         assert.ok(pngFiles.includes(`${name}.png`), `${name} should have a dedicated bitmap asset`);
     });
     pngFiles.forEach((name) => {
-        assert.ok(fs.existsSync(path.join(artDirectory, `${name}.meta`)), `${name} should have Cocos metadata`);
+        const png = fs.readFileSync(path.join(artDirectory, name));
+        const meta = JSON.parse(fs.readFileSync(path.join(artDirectory, `${name}.meta`), 'utf8'));
+        const frame = Object.values(meta.subMetas).find(item => item.importer === 'sprite-frame').userData;
+        assert.equal(frame.rawWidth, png.readUInt32BE(16), `${name} sprite width`);
+        assert.equal(frame.rawHeight, png.readUInt32BE(20), `${name} sprite height`);
     });
     ['levels.json', 'guides.json'].forEach((name) => {
         const file = path.join(projectRoot, 'assets', 'resources', 'data', name);
@@ -93,7 +98,15 @@ test('generated audio effects are valid imported PCM wave resources', () => {
         const meta = JSON.parse(fs.readFileSync(`${wavPath}.meta`, 'utf8'));
         assert.equal(wav.subarray(0, 4).toString('ascii'), 'RIFF');
         assert.equal(wav.subarray(8, 12).toString('ascii'), 'WAVE');
-        assert.ok(wav.length > 1000);
+        assert.equal(wav.readUInt16LE(20), 1, `${name}: PCM`);
+        assert.equal(wav.readUInt16LE(22), 1, `${name}: mono`);
+        assert.equal(wav.readUInt16LE(34), 16, `${name}: 16-bit samples`);
+        assert.equal(wav.readUInt32LE(40), wav.length - 44, `${name}: data length`);
+        const seconds = (wav.length - 44) / wav.readUInt32LE(28);
+        assert.ok(name === 'bgm' ? seconds >= 30 : seconds > 0.05 && seconds < 2, `${name}: duration`);
+        let peak = 0;
+        for (let i = 44; i < wav.length; i += 2) peak = Math.max(peak, Math.abs(wav.readInt16LE(i)));
+        assert.ok(peak > 1000 && peak < 32767, `${name}: silent or clipped`);
         assert.equal(meta.importer, 'audio-clip');
     });
 });
@@ -312,8 +325,10 @@ test('every level entry uses the cloud transition and cells use grass tiles only
     assert.match(gameApp, /private async playEditorLevel\([\s\S]*await this\.transitionToLevel\(this\.currentLevel\)/);
     assert.match(boardView, /this\.createGrassTile\(cell, row, col\)/);
     assert.doesNotMatch(boardView, /decorateCell|usesStaticCellBackground|cellFill\(/);
-    assert.match(boardView, /obstacle\?\.id \?\? box\?\.id \?\? trap\?\.id \?\? village\?\.id \?\? 0/);
-    assert.doesNotMatch(boardView, /const tileId = state\.level\.map\[row\]\?\.\[col\] \?\? 0/);
+    assert.match(boardView, /if \(this\.options\.editorMode\) \{\s+const tileId = state\.level\.map/);
+    assert.match(boardView, /new Map\(state\.traps\.map/);
+    assert.match(boardView, /const terrain = trap \?\? village/);
+    assert.match(boardView, /resolution\.state\.traps\.some[\s\S]*icon\.destroy\(\);\s+this\.trapNodes\.delete\(key\)/);
     assert.match(boardView, /this\.items\.spawn\(/);
 });
 
@@ -510,7 +525,8 @@ test('BoardView builds the full map and pans the camera with two fingers', () =>
     assert.match(boardView, /this\.content\.getComponent\(UITransform\)!\.setContentSize\(boardWidth, boardHeight\)/);
     assert.match(boardView, /this\.frame\.getComponent\(UITransform\)!\.setContentSize\(boardWidth, boardHeight\)/);
     assert.match(boardView, /this\.border\.setSiblingIndex\(this\.content\.getSiblingIndex\(\) \+ 1\)/);
-    assert.match(boardView, /this\.border\.getComponent\(UITransform\)!\.setContentSize\(boardWidth, boardHeight\)/);
+    assert.match(boardView, /this\.border\.getComponent\(UITransform\)!\.setContentSize\(rimWidth, rimHeight\)/);
+    assert.match(boardView, /this\.border\.setParent\(scrolling \? viewport\.parent : this\.frame\)/);
     assert.match(boardView, /const boardWidth = state\.cols \* this\.cellSize/);
     assert.match(boardView, /const boardHeight = state\.rows \* this\.cellSize/);
     assert.match(boardView, /const BOARD_RENDER_SCALE = 1\.5/);
@@ -520,11 +536,12 @@ test('BoardView builds the full map and pans the camera with two fingers', () =>
     assert.match(boardView, /state\.rows - 1\) \/ 2 - row/);
     assert.doesNotMatch(boardView, /Mask/);
     assert.doesNotMatch(boardView, /GRAPHICS_RECT/);
-    assert.match(boardView, /event\.getTouches\(\)/);
+    assert.match(boardView, /event\.getAllTouches\(\)/);
     assert.match(boardView, /startCameraPan/);
     assert.match(boardView, /updateCameraPan/);
     assert.match(boardView, /clampCameraOffset/);
-    assert.doesNotMatch(boardView, /VIEWPORT_SIZE/);
+    assert.match(boardView, /MAX_VISIBLE_CELLS = VIEWPORT_SIZE/);
+    assert.match(boardView, /chooseFollowSheep\(resolution.state, resolution\)/);
     assert.doesNotMatch(boardView, /startViewportPan/);
     assert.doesNotMatch(boardView, /SlideMinimapView\.create/);
 });
@@ -569,6 +586,7 @@ test('result modal uses dedicated win and lose hero art', () => {
     assert.match(assetCatalog, /heroLose:\s*'hero-lose'/);
     assert.ok(fs.existsSync(path.join(projectRoot, 'assets', 'resources', 'art', 'hero-win.png')));
     assert.ok(fs.existsSync(path.join(projectRoot, 'assets', 'resources', 'art', 'hero-lose.png')));
-    assert.match(gameApp, /status === 'lose' \? 'heroLose' : 'heroWin'/);
+    assert.match(gameApp, /result === 'win' \? 'heroWin' : 'heroLose'/);
+    assert.match(gameApp, /trappedSheep.length && !attacks.length \? 'trap' : 'wolf'/);
     assert.doesNotMatch(resultLogic, /ResultOutcome|outcome:|heroWin|heroLose/);
 });

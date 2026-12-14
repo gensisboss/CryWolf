@@ -35,12 +35,12 @@ export class LoadingTransition {
         cloud.active = true;
         cloud.setSiblingIndex(host.children.length - 1);
         cloud.setPosition(-this.travelDistance, 0, 0);
-        await this.moveCloud(cloud, Vec3.ZERO, 0.43, 'cubicOut');
+        await this.moveCloud(cloud, Vec3.ZERO, 0.25, 'cubicOut');
         try {
             return await operation();
         } finally {
             if (cloud.isValid) {
-                await this.moveCloud(cloud, new Vec3(this.travelDistance, 0, 0), 0.55, 'cubicIn');
+                await this.moveCloud(cloud, new Vec3(this.travelDistance, 0, 0), 0.31, 'cubicIn');
                 cloud.active = false;
             }
         }

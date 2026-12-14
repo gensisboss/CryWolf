@@ -15,6 +15,8 @@ export class GameScreenUI {
     public readonly settingButton: Node;
     public readonly levelNumber: Label;
     public readonly levelTitle: Label;
+    public readonly moves: Label;
+    public readonly message: Label;
     public readonly boardHost: Node;
     public readonly sheepLabel: Label;
     public readonly goalLabel: Label;
@@ -35,6 +37,8 @@ export class GameScreenUI {
         this.season = requireNode(this.top, 'SeasonBar');
         this.levelNumber = requireNode(this.season, 'LevelNumber').getComponent(Label)!;
         this.levelTitle = requireNode(this.season, 'LevelTitle').getComponent(Label)!;
+        this.moves = requireLabel(requireNode(this.season, 'Moves'));
+        this.message = requireLabel(requireNode(this.bottom, 'Message'));
         this.boardHost = requireNode(this.content, 'MiddleContainer/BoardHost');
         this.sheepLabel = requireLabel(requireNode(this.bottom, 'SheepStatus'));
         this.goalLabel = requireLabel(requireNode(this.bottom, 'GoalStatus'));

@@ -184,8 +184,12 @@ export class SolarTermWeatherSystem extends Component {
 
     private drawTint(): void {
         const rootTransform = this.node.getComponent(UITransform)!;
-        this.drawFullRect(this.tintLayer!, rootTransform.width, rootTransform.height, this.activeConfig.tint);
-        this.drawFullRect(this.hazeLayer!, rootTransform.width, rootTransform.height, this.activeConfig.haze);
+        const tint = this.activeConfig.tint.clone();
+        const haze = this.activeConfig.haze.clone();
+        tint.a = Math.round(tint.a * 0.5);
+        haze.a = Math.round(haze.a * 0.55);
+        this.drawFullRect(this.tintLayer!, rootTransform.width, rootTransform.height, tint);
+        this.drawFullRect(this.hazeLayer!, rootTransform.width, rootTransform.height, haze);
         const hazeOpacity = this.hazeLayer!.getComponent(UIOpacity) ?? this.hazeLayer!.addComponent(UIOpacity);
         hazeOpacity.opacity = this.activeConfig.weather === 'sunny' ? 150 : 220;
         this.lightningLayer!.removeAllChildren();
@@ -208,7 +212,7 @@ export class SolarTermWeatherSystem extends Component {
 
     private buildClouds(): void {
         if (!this.cloudLayer || !this.cloudFrame) return;
-        this.cloudLayer.removeAllChildren();
+        this.cloudLayer.destroyAllChildren();
         this.cloudOrigins.length = 0;
         const config = this.activeConfig;
         if (config.weather === 'sunny' && config.cloudOpacity < 80) return;
@@ -224,7 +228,7 @@ export class SolarTermWeatherSystem extends Component {
             cloud.setPosition(x, y, 0);
             this.cloudOrigins.push(new Vec3(x, y, 0));
             const opacity = cloud.getComponent(UIOpacity) ?? cloud.addComponent(UIOpacity);
-            opacity.opacity = Math.max(0, Math.min(255, config.cloudOpacity - index * 12));
+            opacity.opacity = Math.max(0, Math.round((config.cloudOpacity - index * 12) * 0.24));
             cloud.setScale(index % 2 === 0 ? 1 : 0.86, index % 2 === 0 ? 1 : 0.86, 1);
         }
     }
@@ -250,7 +254,7 @@ export class SolarTermWeatherSystem extends Component {
 
     private buildParticles(): void {
         if (!this.particleLayer) return;
-        this.particleLayer.removeAllChildren();
+        this.particleLayer.destroyAllChildren();
         this.particles = [];
         const config = this.activeConfig;
         if (config.particleCount <= 0) return;

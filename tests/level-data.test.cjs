@@ -29,6 +29,11 @@ test('guides introduce every mechanic at its first appearance', () => {
 
     assert.deepEqual(data.guides.map((guide) => guide.level), [1, 2, 3, 4, 5, 8, 21]);
     assert.equal(data.guides[0].lines[0], '娃娃，这是你要护送的小羊。');
+    const levels = require('../assets/resources/data/levels.json').levels;
+    data.guides.forEach(({ level, highlight: { row, col } }, i) => {
+        const kind = Math.floor(levels[level - 1].map[row][col] / 10);
+        assert.equal(kind, [1, 1, 3, 4, 2, 6, 1][i], `level ${level}: spotlight`);
+    });
     assert.doesNotMatch(raw, /锟|鍒|缇/);
 });
 

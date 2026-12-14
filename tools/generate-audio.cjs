@@ -1,86 +1,109 @@
+// Offline mono PCM synthesis. The music wraps note tails across the loop boundary.
 const fs = require('node:fs');
 const path = require('node:path');
-const crypto = require('node:crypto');
+const rate = 22050;
+const tau = Math.PI * 2;
+const { sin, exp } = Math;
+let seed = 73511;
+const noise = () => ((seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 2147483648) - 1;
 
-const sampleRate = 22050;
-const outputDir = path.join(__dirname, '..', 'assets', 'resources', 'audio');
-fs.mkdirSync(outputDir, { recursive: true });
-
-let seed = 0x51f15e;
-function noise() {
-    seed = (seed * 1664525 + 1013904223) >>> 0;
-    return seed / 0xffffffff * 2 - 1;
-}
-
-function tone(duration, render) {
-    const count = Math.floor(duration * sampleRate);
-    const pcm = Buffer.alloc(count * 2);
-    for (let index = 0; index < count; index += 1) {
-        const time = index / sampleRate;
-        const attack = Math.min(1, time / 0.012);
-        const release = Math.min(1, (duration - time) / Math.min(0.09, duration * 0.35));
-        const value = Math.max(-1, Math.min(1, render(time, duration) * attack * release));
-        pcm.writeInt16LE(Math.round(value * 32767), index * 2);
+function clip(name, seconds, peak, arrange) {
+    const mix = new Float32Array(Math.round(seconds * rate));
+    function add(start, duration, gain, render, attack = 0.004) {
+        const offset = Math.round(start * rate);
+        for (let i = 0; i < Math.floor(duration * rate); i++) {
+            const t = i / rate;
+            if (offset + i >= mix.length && name !== 'bgm') break;
+            const env = Math.min(1, t / attack, (duration - t) / Math.min(0.09, duration * 0.3));
+            mix[(offset + i) % mix.length] += render(t, t / duration) * gain * env;
+        }
     }
-    const header = Buffer.alloc(44);
-    header.write('RIFF', 0); header.writeUInt32LE(36 + pcm.length, 4); header.write('WAVE', 8);
-    header.write('fmt ', 12); header.writeUInt32LE(16, 16); header.writeUInt16LE(1, 20);
-    header.writeUInt16LE(1, 22); header.writeUInt32LE(sampleRate, 24);
-    header.writeUInt32LE(sampleRate * 2, 28); header.writeUInt16LE(2, 32); header.writeUInt16LE(16, 34);
-    header.write('data', 36); header.writeUInt32LE(pcm.length, 40);
-    return Buffer.concat([header, pcm]);
+    function note(pitch, start, length, gain, voice = 'pluck') {
+        const hz = 440 * 2 ** ((pitch - 69) / 12);
+        const phase = hz * tau;
+        add(start, length, gain, (t, u) => {
+            const p = phase * t;
+            if (voice === 'flute') {
+                const air = p + 0.16 * sin(31 * t) * Math.min(1, t * 3);
+                return (sin(air) + 0.12 * sin(2 * air)) * sin(Math.PI * u) ** 0.65;
+            }
+            if (voice === 'bell') return exp(-4.8 * u) * (sin(p) + 0.22 * sin(p * 2.01) + 0.11 * sin(p * 3.48));
+            return exp(-4 * u) * (sin(p) + 0.31 * sin(p * 2) + 0.19 * sin(p * 3.005) * exp(-13 * t));
+        }, voice === 'flute' ? 0.08 : 0.008);
+    }
+    function wind(start, duration, gain, cutoff) {
+        let low = 0, floor = 0;
+        add(start, duration, gain, (t, u) => {
+            low += (noise() - low) * cutoff * (1 - u * 0.64);
+            floor += (low - floor) * 0.035;
+            return (low - floor) * sin(Math.PI * u) ** 1.6;
+        });
+    }
+    arrange({ add, note, wind });
+    const wav = Buffer.alloc(44 + mix.length * 2);
+    wav.write('RIFF'); wav.writeUInt32LE(wav.length - 8, 4); wav.write('WAVEfmt ', 8);
+    wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22);
+    wav.writeUInt32LE(rate, 24); wav.writeUInt32LE(rate * 2, 28);
+    wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34);
+    wav.write('data', 36); wav.writeUInt32LE(mix.length * 2, 40);
+    const max = mix.reduce((m, sample) => Math.max(m, Math.abs(sample)), 0);
+    if (!max) throw Error(`Invalid mix: ${name}`);
+    mix.forEach((sample, i) => wav.writeInt16LE(Math.round(sample * 32767 * peak / max), 44 + i * 2));
+    fs.writeFileSync(path.join(__dirname, '../assets/resources/audio', `${name}.wav`), wav);
 }
 
-const sine = (frequency, time) => Math.sin(Math.PI * 2 * frequency * time);
-const square = (frequency, time) => Math.sign(sine(frequency, time));
-const note = (frequency, time, start, length) => {
-    if (time < start || time >= start + length) return 0;
-    const local = time - start;
-    const envelope = Math.min(1, local / 0.025) * Math.max(0, 1 - local / length);
-    return envelope * (0.72 * sine(frequency, local) + 0.18 * square(frequency * 0.5, local));
-};
-
-function backgroundMusic() {
-    const melody = [523.25, 587.33, 659.25, 783.99, 659.25, 587.33, 493.88, 523.25,
-        392.00, 440.00, 523.25, 587.33, 523.25, 440.00, 392.00, 493.88];
-    const bass = [130.81, 146.83, 164.81, 196.00, 130.81, 146.83, 123.47, 130.81];
-    const beat = 0.375;
-    return tone(melody.length * beat, (t) => {
-        const melodyIndex = Math.min(melody.length - 1, Math.floor(t / beat));
-        const bassIndex = Math.min(bass.length - 1, Math.floor(t / (beat * 2)));
-        const pluck = note(melody[melodyIndex], t, melodyIndex * beat, beat * 0.92);
-        const low = note(bass[bassIndex], t, bassIndex * beat * 2, beat * 1.8);
-        const pulse = (t % beat) < 0.025 ? noise() * 0.07 : 0;
-        return 0.16 * pluck + 0.09 * low + pulse;
+// Six eighth notes per bar. The flute answers the first four bars a register lower.
+clip('bgm', 32, 0.51, ({ note }) => {
+    const chords = [
+        [48, 55, 64, 67], [43, 55, 62, 71], [45, 52, 60, 67], [41, 53, 60, 69],
+        [48, 55, 64, 67], [40, 52, 59, 67], [41, 53, 60, 69], [43, 55, 62, 67],
+        [45, 52, 60, 69], [40, 52, 59, 67], [41, 53, 60, 69], [48, 55, 64, 67],
+        [38, 50, 57, 65], [43, 55, 62, 71], [48, 55, 64, 67], [43, 55, 62, 69],
+    ];
+    const melody = [
+        [76, 79, 81], [79, 74], [72, 76, 79], [77], [76, 72, 74], [71, 67], [69, 72, 77], [74],
+        [69, 72, 76], [71, 67], [69, 72, 74], [76], [77, 81, 79], [74, 71], [72, 76, 79], [74, 71],
+    ];
+    chords.forEach((chord, bar) => {
+        const start = bar * 2;
+        note(chord[0], start, 1.94, 0.62);
+        const pattern = bar % 2 ? [2, 1, 3, 2] : [1, 2, 3, 2, 1];
+        pattern.forEach((index, step) => note(chord[index], start + (step+1)/3 + 0.012 * (step%2), 1.08, 0.29));
+        melody[bar].forEach((pitch, i, line) => {
+            const time = start + (i === 2 ? 1.35 : i);
+            note(pitch, time, i === line.length - 1 ? 1.55 : 0.86, 0.38, bar < 8 ? 'bell' : 'flute');
+            note(pitch, time + 0.245, 0.96, 0.06, 'bell');
+        });
     });
-}
+});
 
-const sounds = {
-    click: tone(0.10, (t) => 0.24 * sine(620 + 1600 * t, t)),
-    slide: tone(0.22, (t, d) => 0.14 * noise() * (1 - t / d) + 0.12 * sine(260 - 90 * t / d, t)),
-    escape: tone(0.34, (t) => 0.22 * sine(t < 0.11 ? 660 : t < 0.22 ? 880 : 1100, t)),
-    wolf: tone(0.36, (t, d) => 0.24 * sine(190 - 70 * t / d, t) + 0.08 * noise()),
-    eat: tone(0.44, (t, d) => 0.15 * noise() * (1 - t / d) + 0.18 * square(180 - 65 * t / d, t)),
-    death: tone(0.62, (t, d) => 0.18 * sine(420 - 300 * t / d, t) + 0.08 * noise() * (1 - t / d)),
-    trap: tone(0.48, (t, d) => 0.18 * square(560 - 360 * t / d, t) + 0.10 * noise() * Math.sin(Math.PI * t / d)),
-    win: tone(0.68, (t) => {
-        const notes = [523.25, 659.25, 783.99, 1046.5];
-        return 0.20 * sine(notes[Math.min(3, Math.floor(t / 0.16))], t);
-    }),
-    lose: tone(0.58, (t) => 0.20 * sine(t < 0.18 ? 392 : t < 0.36 ? 311 : 233, t)),
-    transition: tone(0.48, (t, d) => 0.12 * noise() * Math.sin(Math.PI * t / d) + 0.10 * sine(300 + 700 * t / d, t)),
-    undo: tone(0.28, (t, d) => 0.18 * sine(760 - 430 * t / d, t)),
-    guide: tone(0.24, (t) => 0.16 * sine(t < 0.12 ? 740 : 988, t)),
-    bgm: backgroundMusic(),
-};
-
-for (const [name, wav] of Object.entries(sounds)) {
-    const file = path.join(outputDir, `${name}.wav`);
-    fs.writeFileSync(file, wav);
-    const uuid = crypto.createHash('sha1').update(`crywolf-audio:${name}`).digest('hex');
-    const formatted = `${uuid.slice(0, 8)}-${uuid.slice(8, 12)}-${uuid.slice(12, 16)}-${uuid.slice(16, 20)}-${uuid.slice(20, 32)}`;
-    fs.writeFileSync(`${file}.meta`, `${JSON.stringify({
-        ver: '1.0.9', importer: 'audio-clip', imported: true, uuid: formatted,
-        files: ['.json', '.wav'], subMetas: {}, userData: { loadMode: 0 },
-    }, null, 2)}\n`);
+clip('slide', 0.21, 0.26, ({ wind, add }) => {
+    wind(0, 0.19, 0.6, 0.23);
+    add(0.02, 0.17, 0.12, (t, u) => sin(tau * t * (166 - 32*u)) * sin(Math.PI*u));
+});
+clip('transition', 0.55, 0.24, ({ wind, note }) => {
+    wind(0, 0.55, 0.65, 0.11);
+    note(67, 0.06, 0.38, 0.07, 'flute'); note(72, 0.16, 0.38, 0.06, 'flute');
+});
+clip('wolf', 0.22, 0.36, ({ add, wind }) => {
+    add(0, 0.22, 0.4, (t, u) => sin(tau*t*(86+19*u)+1.8*sin(233*t))*sin(Math.PI*u));
+    wind(0, 0.2, 0.7, 0.17);
+});
+clip('eat', 0.17, 0.42, ({ wind, note }) => {
+    wind(0, 0.076, 0.64, 0.51); note(49, 0, 0.16, 0.52); note(43, 0.046, 0.12, 0.42);
+});
+clip('trap', 0.26, 0.42, ({ add, wind }) => {
+    wind(0, 0.075, 0.65, 0.62);
+    add(0, 0.25, 0.56, (t, u) => sin(tau * t * (310 - 139 * u)) * exp(-5*u));
+});
+for (const [name, notes, step, tail, peak] of [
+    ['click', [74, 81], 0.028, 0.09, 0.29], ['guide', [72, 76], 0.083, 0.24, 0.32],
+    ['undo', [76, 72, 67], 0.064, 0.21, 0.33], ['escape', [79, 84], 0.11, 0.36, 0.41],
+    ['death', [64, 60, 55], 0.074, 0.25, 0.36], ['lose', [62, 59, 55, 48], 0.16, 0.61, 0.4],
+    ['win', [72, 76, 79, 81, 84], 0.123, 0.77, 0.42],
+]) {
+    clip(name, step * (notes.length-1) + tail, peak, ({ note }) => {
+        notes.forEach((pitch, i) => note(pitch, i*step, tail, 0.7, ['escape','win','guide'].includes(name) ? 'bell' : 'pluck'));
+        if (name === 'win') [48, 55, 64].forEach(pitch => note(pitch, 0.47, tail, 0.29));
+    });
 }

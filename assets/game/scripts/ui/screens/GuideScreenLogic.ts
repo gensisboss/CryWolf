@@ -86,7 +86,6 @@ export class GuideScreenLogic extends UiLogicBase {
     ): { x: number; y: number; width: number; height: number } | null {
         if (guide.highlight.type !== 'cell') return null;
         board.focusCell(guide.highlight.row, guide.highlight.col, state);
-        board.render(state);
         const world = board.getCellWorldPosition(guide.highlight.row, guide.highlight.col);
         if (!world) return null;
         const local = layerRoot.getComponent(UITransform)!.convertToNodeSpaceAR(world);

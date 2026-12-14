@@ -1,11 +1,14 @@
 import {
     _decorator,
+    BlockInputEvents,
+    Canvas,
     Color,
     Component,
     Node,
     profiler,
     ResolutionPolicy,
     screen,
+    Sprite,
     UITransform,
     view,
 } from 'cc';
@@ -28,7 +31,7 @@ import { GameScreenLogic } from './screens/GameScreenLogic';
 import { EditorScreenUI } from './screens/EditorScreenUI';
 import { EditorScreenLogic } from './screens/EditorScreenLogic';
 import { ResultModalUI } from './popups/ResultModalUI';
-import { ResultModalLogic } from './popups/ResultModalLogic';
+import { ResultAnimation, ResultModalLogic } from './popups/ResultModalLogic';
 import { GuideScreenUI } from './screens/GuideScreenUI';
 import { GuideScreenLogic } from './screens/GuideScreenLogic';
 import { UiLayerLevel } from './core/UiLayerLevel';
@@ -41,13 +44,6 @@ const LOGICAL_HEIGHT = 760;
 const UI_SCALE = Math.min(DESIGN_WIDTH / LOGICAL_WIDTH, DESIGN_HEIGHT / LOGICAL_HEIGHT);
 
 const { ccclass, property } = _decorator;
-
-const DIRECTION_LABELS: Record<Direction, string> = {
-    up: '上',
-    down: '下',
-    left: '左',
-    right: '右',
-};
 
 @ccclass('GameApp')
 export class GameApp extends Component {
@@ -82,6 +78,7 @@ export class GameApp extends Component {
     private isMoving = false;
     private isTransitioning = false;
     private history: GameState[] = [];
+    private moves = 0;
 
     private gameLogic: GameScreenLogic | null = null;
     private editorLogic: EditorScreenLogic | null = null;
@@ -96,6 +93,7 @@ export class GameApp extends Component {
 
     protected onDestroy(): void {
         view.off('canvas-resize', this.handleCanvasResize, this);
+        UIButton.setClickSoundPlayer(null);
         LoadingTransition.dispose(this.transitionCloud);
     }
 
@@ -166,8 +164,8 @@ export class GameApp extends Component {
         this.popLayer = ensure(this.popLayer, 'Pop');
         this.guideLayer = ensure(this.guideLayer, 'Guide');
         this.viewLayer.setSiblingIndex(Math.max(0, (cloud?.getSiblingIndex() ?? canvas.children.length) - 4));
-        this.weatherLayer.setSiblingIndex(this.viewLayer.getSiblingIndex() + 1);
-        this.popLayer.setSiblingIndex(this.weatherLayer.getSiblingIndex() + 1);
+        this.weatherLayer.setSiblingIndex(this.viewLayer.getSiblingIndex());
+        this.popLayer.setSiblingIndex(this.viewLayer.getSiblingIndex() + 1);
         this.guideLayer.setSiblingIndex(this.popLayer.getSiblingIndex() + 1);
         if (cloud) cloud.setSiblingIndex(this.guideLayer.getSiblingIndex() + 1);
         this.weatherSystem = this.weatherLayer.getComponent(SolarTermWeatherSystem)
@@ -175,6 +173,13 @@ export class GameApp extends Component {
     }
 
     private configureLayerNodes(): void {
+        const bg = this.node.getChildByName('Background');
+        const size = bg?.getComponent(Sprite)?.spriteFrame?.originalSize;
+        if (bg && size) {
+            const scale = Math.max(this.screenWidth / size.width, this.screenHeight / size.height) * UI_SCALE;
+            bg.getComponent(UITransform)!.setContentSize(size);
+            bg.setScale(scale, scale, 1);
+        }
         for (const layer of [this.viewLayer, this.weatherLayer, this.popLayer, this.guideLayer]) {
             if (!layer?.isValid) continue;
             const transform = layer.getComponent(UITransform) ?? layer.addComponent(UITransform);
@@ -186,10 +191,12 @@ export class GameApp extends Component {
 
     private updateViewportMetrics(): void {
         const frameSize = screen.windowSize;
-        const resolutionPolicy = frameSize.height >= frameSize.width
+        const resolutionPolicy = frameSize.height / frameSize.width >= DESIGN_HEIGHT / DESIGN_WIDTH
             ? ResolutionPolicy.FIXED_WIDTH
-            : ResolutionPolicy.SHOW_ALL;
+            : ResolutionPolicy.FIXED_HEIGHT;
         view.setDesignResolutionSize(DESIGN_WIDTH, DESIGN_HEIGHT, resolutionPolicy);
+        // The canvas camera has already sized itself using the project's initial fit policy.
+        this.node.getComponent(Canvas)!.alignCanvasWithScreen = true;
         const visible = view.getVisibleSize();
         this.screenWidth = visible.width / UI_SCALE;
         this.screenHeight = visible.height / UI_SCALE;
@@ -199,16 +206,16 @@ export class GameApp extends Component {
         const activeScreen = this.views.currentViewName;
         this.updateViewportMetrics();
         this.configureLayerNodes();
-        this.closeModal();
-        this.closeGuide(false);
-
-        if (activeScreen === 'UIGame' && this.state) {
-            this.buildGameScreen();
-        } else if (activeScreen === 'UIEditor') {
-            this.showEditorScreen();
-        } else if (activeScreen === 'UIMain') {
-            this.showStartScreen();
+        this.weatherSystem?.applyLevel(this.currentLevel + 1);
+        // Do not destroy nodes with live tweens or dismiss a result on orientation changes.
+        if (activeScreen === 'UIGame' && this.guideLogic?.active) {
+            this.closeGuide(false);
+            this.maybeShowGuide();
         }
+        const modal = this.popLayer?.getChildByName('UIResultModal');
+        modal?.getComponent(UITransform)?.setContentSize(this.screenWidth, this.screenHeight);
+        const shade = modal?.getChildByPath('PrefabContent/ModalShade');
+        shade?.getComponent(UITransform)?.setContentSize(this.screenWidth, this.screenHeight);
     }
 
     private showBootError(detail: string): void {
@@ -271,8 +278,8 @@ export class GameApp extends Component {
                     this.showEditorScreen();
                 },
             });
-            this.mainLogic.bind();
         }
+        this.mainLogic.bind(this.maxCompletedLevels, this.levels.length, this.sounds);
     }
 
     private async startMainGame(): Promise<void> {
@@ -304,6 +311,8 @@ export class GameApp extends Component {
             levelNumberText: this.progressTracking ? `第 ${this.currentLevel + 1} 关` : '关卡试玩',
             levelTitle: this.state.level.title ?? '自定义关卡',
             state: this.state,
+            sounds: this.sounds,
+            moves: this.moves,
         });
         this.board = this.gameLogic.board;
         this.weatherSystem?.applyLevel(this.currentLevel + 1);
@@ -314,37 +323,39 @@ export class GameApp extends Component {
         if (!this.state || !this.board || !this.gameLogic || this.state.status !== 'playing') return;
         if (this.isMoving || this.isTransitioning || this.guideLogic?.active) return;
 
+        const resolution = resolveTurn(this.state, direction);
+        const { escaped, attacks, trappedSheep, trappedWolves } = resolution.events;
+        const moved = resolution.movements.some(({ from, to }) => from.row !== to.row || from.col !== to.col);
+        if (!moved && !attacks.length && !escaped.length && !trappedSheep.length && !trappedWolves.length) {
+            this.sounds.play('click', 0.26);
+            return;
+        }
         if (!this.progressTracking) this.history.push(cloneGameState(this.state));
         this.isMoving = true;
         this.updateUndoButton();
-        this.sounds.play('slide', 0.72);
-        const resolution = resolveTurn(this.state, direction);
-        await this.board.animateTurn(resolution);
+        if (moved) this.sounds.play('slide', 0.66);
+        await this.board.animateTurn(resolution, () => {
+            if (escaped.length) this.sounds.play('escape', 0.72);
+            if (trappedSheep.length || trappedWolves.length) this.sounds.play('trap', 0.66);
+            if (trappedSheep.length) this.sounds.play('death', 0.52);
+            if (attacks.length) {
+                this.sounds.play('wolf', 0.56);
+                this.scheduleOnce(() => this.sounds.play('eat', 0.72), 0.2);
+            }
+        });
         this.state = resolution.state;
-        this.board.render(this.state);
-        this.gameLogic.updateHud(this.state);
+        this.gameLogic.updateHud(this.state, ++this.moves);
         this.isMoving = false;
-
-        if (resolution.events.escaped.length > 0) this.sounds.play('escape', 0.82);
-        if (resolution.events.attacks.length > 0 || resolution.events.eaten.length > 0) this.sounds.play('eat', 0.88);
-        if (resolution.events.trappedSheep.length > 0) this.sounds.play('trap', 0.85);
-        if (resolution.events.trappedWolves.length > 0) this.sounds.play('death', 0.78);
 
         if (this.state.status === 'win') {
             this.sounds.play('win', 0.9);
-            this.gameLogic.setMessage('成功，小羊已逃进羊村');
             if (this.progressTracking) this.recordCompletedLevel();
             const isLast = this.progressTracking && this.currentLevel >= this.levels.length - 1;
-            this.showResultModal(
-                isLast ? '狼来了通关' : '逃跑成功',
-                this.progressTracking && !isLast,
-            );
+            this.showResultModal(this.progressTracking && !isLast, 'win');
         } else if (this.state.status === 'lose') {
             this.sounds.play('lose', 0.9);
-            this.gameLogic.setMessage('小羊被狼拦住了，请重新规划路线');
-            this.showResultModal('逃跑失败', false);
-        } else {
-            this.gameLogic.setMessage(`小羊和野狼向${DIRECTION_LABELS[direction]}滑动`);
+            // Wolves attack after traps resolve, so a final attack wins a mixed turn.
+            this.showResultModal(false, trappedSheep.length && !attacks.length ? 'trap' : 'wolf');
         }
         this.updateUndoButton();
     }
@@ -398,6 +409,7 @@ export class GameApp extends Component {
                 const level = this.progressTracking ? this.levels[index] : this.playtestLevel;
                 if (level) this.state = createInitialState(level);
                 this.history = [];
+                this.moves = 0;
                 this.buildGameScreen();
                 await new Promise<void>((resolve) => this.scheduleOnce(resolve));
             });
@@ -407,16 +419,25 @@ export class GameApp extends Component {
         this.maybeShowGuide();
     }
 
-    private showResultModal(title: string, showNext: boolean): void {
+    private showResultModal(showNext: boolean, result: ResultAnimation): void {
         this.closeModal();
         const root = this.views.show('UIResultModal', this.screenWidth, this.screenHeight);
         const ui = new ResultModalUI(root);
-        ui.hero.spriteFrame = this.assets.get(this.state?.status === 'lose' ? 'heroLose' : 'heroWin');
+        root.addComponent(BlockInputEvents);
+        ui.content.getChildByName('ModalShade')!.getComponent(UITransform)!.setContentSize(this.screenWidth, this.screenHeight);
+        ui.hero.spriteFrame = this.assets.get(result === 'win' ? 'heroWin' : 'heroLose');
         new ResultModalLogic(ui, {
             onHome: () => this.goHome(),
             onReplay: () => void this.resetLevel(),
-            onNext: () => void this.goNextLevel(),
-        }).bind(title, showNext);
+            onNext: () => {
+                if (this.progressTracking) void this.goNextLevel();
+                else {
+                    this.closeModal();
+                    void this.undoPlaytestMove();
+                }
+            },
+        }).bind(showNext || !this.progressTracking, result);
+        if (!this.progressTracking) ui.nextButton.getComponent(Sprite)!.spriteFrame = this.assets.get('undoButton');
     }
 
     private closeModal(): void {
@@ -492,8 +513,7 @@ export class GameApp extends Component {
         await this.board.animateRestore(previous);
         this.sounds.play('undo', 0.75);
         this.state = cloneGameState(previous);
-        this.gameLogic.updateHud(this.state);
-        this.gameLogic.setMessage('已返回上一步');
+        this.gameLogic.updateHud(this.state, --this.moves);
         this.isMoving = false;
         this.updateUndoButton();
     }

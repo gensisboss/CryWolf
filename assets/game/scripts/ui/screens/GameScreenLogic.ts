@@ -1,12 +1,13 @@
-import { Button, UIOpacity, UITransform } from 'cc';
+import { Button, Mask, UIOpacity, UITransform } from 'cc';
 import { Direction, GameState } from '../../domain/GameTypes';
 import { AssetCatalog } from '../../presentation/AssetCatalog';
-import { BoardView } from '../../presentation/BoardView';
+import { BoardView, MAX_VISIBLE_CELLS } from '../../presentation/BoardView';
 import { BoardItemFactory } from '../items/BoardItemFactory';
-import { bindButton } from '../UiFactory';
+import { bindButton, createUiNode } from '../UiFactory';
 import { UiLayerLevel } from '../core/UiLayerLevel';
 import { UiLogicBase } from '../core/UiLogicBase';
 import { GameScreenUI } from './GameScreenUI';
+import { SoundManager } from '../SoundManager';
 
 export interface GameScreenActions {
     onHome(): void;
@@ -34,8 +35,10 @@ export class GameScreenLogic extends UiLogicBase {
         levelNumberText: string;
         levelTitle: string;
         state: GameState;
+        sounds: SoundManager;
+        moves: number;
     }): void {
-        this.ui.settingButton.active = false;
+        options.sounds.bindToggle(this.ui.settingButton);
         this.ui.previousButton.active = options.progressTracking;
         this.ui.nextButton.active = options.progressTracking;
         this.ui.undoButton.active = !options.progressTracking;
@@ -54,13 +57,18 @@ export class GameScreenLogic extends UiLogicBase {
         this.disposeBoard();
         const boardSize = this.ui.boardHost.getComponent(UITransform)!;
         this.ui.boardHost.removeAllChildren();
-        this.board = new BoardView(this.ui.boardHost, this.assets, this.items, {
+        let surface = this.ui.boardHost;
+        if (Math.max(options.state.rows, options.state.cols) > MAX_VISIBLE_CELLS) {
+            surface = createUiNode(this.ui.boardHost, 'BoardViewport', boardSize.width, boardSize.height);
+            surface.addComponent(Mask);
+        }
+        this.board = new BoardView(surface, this.assets, this.items, {
             width: boardSize.width,
             height: boardSize.height,
             onSwipe: (direction) => this.actions.onSwipe(direction),
         });
         this.board.render(options.state);
-        this.updateHud(options.state);
+        this.updateHud(options.state, options.moves);
     }
 
     public dispose(): void {
@@ -72,14 +80,16 @@ export class GameScreenLogic extends UiLogicBase {
         this.board = null;
     }
 
-    public updateHud(state: GameState): void {
+    public updateHud(state: GameState, moves: number): void {
+        this.ui.moves.string = `${moves} 步`;
         this.ui.sheepLabel.string = `小羊\n${state.sheep.length}`;
         this.ui.wolfLabel.string = `野狼\n${state.wolves.length}`;
-        this.ui.goalLabel.string = `目标\n${state.escapedSheep}/${state.goal}`;
+        this.ui.goalLabel.string = `到家\n${state.escapedSheep}/${state.goal}`;
+        this.setMessage(state.sheep.length + state.escapedSheep < state.goal ? '小羊数量不足，请重试' : '');
     }
 
     public setMessage(text: string): void {
-        void text;
+        this.ui.message.string = text;
     }
 
     public updateUndoButton(enabled: boolean): void {

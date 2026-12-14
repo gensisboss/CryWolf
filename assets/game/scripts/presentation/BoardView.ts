@@ -15,11 +15,12 @@ import {
 } from 'cc';
 import { getTileKind, getVariantIndex } from '../domain/EntityCatalog';
 import { Direction, Entity, GameState, TurnResolution } from '../domain/GameTypes';
+import { chooseFollowSheep, viewportAround, VIEWPORT_SIZE } from '../domain/ViewportRules';
 import { AssetCatalog } from './AssetCatalog';
 import { BoardItemFactory } from '../ui/items/BoardItemFactory';
 import { createPanel, createSprite, createUiNode, drawPanel } from '../ui/UiFactory';
 
-const BOARD_SIZE_BASE_CELLS = 6;
+export const MAX_VISIBLE_CELLS = VIEWPORT_SIZE;
 const BOARD_RENDER_SCALE = 1.5;
 
 const KEY_DIRECTIONS: Partial<Record<KeyCode, Direction>> = {
@@ -43,6 +44,7 @@ export class BoardView {
     private readonly border: Node;
     private readonly actorNodes = new Map<string, Node>();
     private readonly cellNodes = new Map<string, Node>();
+    private readonly trapNodes = new Map<string, Node>();
     private boardPanel: Node | null = null;
     private touchStart: Vec2 | null = null;
     private state: GameState | null = null;
@@ -65,12 +67,6 @@ export class BoardView {
     ) {
         this.frame = createUiNode(parent, 'BoardFrame', options.width, options.height);
         this.border = createUiNode(this.frame, 'BoardFrameBorder', options.width, options.height);
-        drawPanel(this.border, options.width - 2, options.height - 2, {
-            fill: new Color(255, 255, 255, 34),
-            stroke: new Color(84, 58, 26, 220),
-            lineWidth: 3,
-            radius: 8,
-        });
         this.content = createUiNode(this.frame, 'BoardWorldRoot', options.width - 16, options.height - 16);
         this.border.setSiblingIndex(this.content.getSiblingIndex() + 1);
         this.bindInput();
@@ -78,69 +74,72 @@ export class BoardView {
 
     public render(state: GameState): void {
         this.state = state;
-        this.content.removeAllChildren();
+        this.content.destroyAllChildren();
         this.actorNodes.clear();
         this.cellNodes.clear();
+        this.trapNodes.clear();
 
-        const sizingRows = Math.min(BOARD_SIZE_BASE_CELLS, state.rows);
-        const sizingCols = Math.min(BOARD_SIZE_BASE_CELLS, state.cols);
-        this.gap = 3;
-        const usableWidth = this.options.width - 32;
-        const usableHeight = this.options.height - 32;
-        this.cellSize = Math.max(20, Math.min(
-            44,
-            (usableWidth - this.gap * (sizingCols - 1)) / sizingCols,
-            (usableHeight - this.gap * (sizingRows - 1)) / sizingRows,
-        )) * BOARD_RENDER_SCALE;
+        const limit = this.options.editorMode ? 10 : MAX_VISIBLE_CELLS;
+        const sizingRows = Math.min(limit, state.rows);
+        const sizingCols = Math.min(limit, state.cols);
+        this.gap = Math.max(sizingRows, sizingCols) > 7 ? 1 : 2;
+        this.cellSize = Math.floor(Math.min(
+            58 * BOARD_RENDER_SCALE,
+            (this.options.width - 20 - this.gap * (sizingCols - 1)) / sizingCols,
+            (this.options.height - 20 - this.gap * (sizingRows - 1)) / sizingRows,
+        ));
 
         const boardWidth = state.cols * this.cellSize + (state.cols - 1) * this.gap + 16;
         const boardHeight = state.rows * this.cellSize + (state.rows - 1) * this.gap + 16;
         this.boardWidth = boardWidth;
         this.boardHeight = boardHeight;
+        const scrolling = !this.options.editorMode && Math.max(state.rows, state.cols) > limit;
+        if (scrolling) {
+            const span = limit * (this.cellSize + this.gap) - this.gap;
+            this.frame.parent!.getComponent(UITransform)!.setContentSize(
+                state.cols > limit ? span : boardWidth - 16,
+                state.rows > limit ? span : boardHeight - 16,
+            );
+            const sheep = chooseFollowSheep(state);
+            if (sheep) this.cameraOffset = this.followOffset(sheep.row, sheep.col, state);
+        }
         this.frame.getComponent(UITransform)!.setContentSize(boardWidth, boardHeight);
         this.content.getComponent(UITransform)!.setContentSize(boardWidth, boardHeight);
-        this.border.getComponent(UITransform)!.setContentSize(boardWidth, boardHeight);
-        drawPanel(this.border, boardWidth - 2, boardHeight - 2, {
-            fill: new Color(255, 255, 255, 34),
-            stroke: new Color(84, 58, 26, 220),
-            lineWidth: 3,
+        // Keep the rim outside the moving map and its clipping mask.
+        const viewport = this.frame.parent!;
+        const size = viewport.getComponent(UITransform)!;
+        const rimWidth = scrolling ? size.width + 16 : boardWidth;
+        const rimHeight = scrolling ? size.height + 16 : boardHeight;
+        this.border.setParent(scrolling ? viewport.parent : this.frame);
+        this.border.getComponent(UITransform)!.setContentSize(rimWidth, rimHeight);
+        drawPanel(this.border, rimWidth - 2, rimHeight - 2, {
+            fill: new Color(0, 0, 0, 0),
+            stroke: new Color(91, 52, 39),
+            lineWidth: 2.5,
             radius: 8,
         });
         const mapWidth = boardWidth;
         const mapHeight = boardHeight;
         const boardPanel = createUiNode(this.content, 'BoardPanel', mapWidth, mapHeight);
         const mapBase = createPanel(boardPanel, 'MapBase', mapWidth, mapHeight, 0, 0, {
-            fill: new Color(52, 82, 45, 242),
-            stroke: new Color(49, 42, 25, 245),
-            lineWidth: 3,
-            radius: 4,
+            fill: new Color(125, 168, 86),
+            stroke: new Color(85, 59, 40),
+            lineWidth: 2,
+            radius: 8,
         });
-        this.decorateMapBase(mapBase, mapWidth, mapHeight);
+        this.decorateMapBase(scrolling ? this.border : mapBase, rimWidth, rimHeight);
         this.boardPanel = boardPanel;
 
-        const obstacleByCell = new Map(state.obstacles.map((entity) => [this.positionKey(entity.row, entity.col), entity]));
-        const boxByCell = new Map(state.boxes.map((entity) => [this.positionKey(entity.row, entity.col), entity]));
         const trapByCell = new Map(state.traps.map((entity) => [this.positionKey(entity.row, entity.col), entity]));
         const villageByCell = new Map(state.villages.map((entity) => [this.positionKey(entity.row, entity.col), entity]));
 
         for (let row = 0; row < state.rows; row += 1) {
             for (let col = 0; col < state.cols; col += 1) {
                 const key = this.positionKey(row, col);
-                const obstacle = obstacleByCell.get(key);
-                const box = boxByCell.get(key);
                 const trap = trapByCell.get(key);
                 const village = villageByCell.get(key);
                 const position = this.positionFor(row, col, state);
-                const tileId = this.options.editorMode
-                    ? state.level.map[row]?.[col] ?? 0
-                    : obstacle?.id ?? box?.id ?? trap?.id ?? village?.id ?? 0;
-                const fill = this.grassFill(row, col);
-                const cell = createPanel(boardPanel, `Cell-${row}-${col}`, this.cellSize, this.cellSize, position.x, position.y, {
-                    fill,
-                    stroke: new Color(229, 231, 165, 76),
-                    lineWidth: 1,
-                    radius: 1,
-                });
+                const cell = createUiNode(boardPanel, `Cell-${row}-${col}`, this.cellSize, this.cellSize, position.x, position.y);
                 this.createGrassTile(cell, row, col);
                 this.cellNodes.set(key, cell);
                 if (this.options.onCellPress) {
@@ -152,10 +151,11 @@ export class BoardView {
                 }
 
                 const terrain = trap ?? village;
-                if (this.options.editorMode && tileId !== 0) {
-                    this.createEditorCellArt(cell, tileId);
+                if (this.options.editorMode) {
+                    const tileId = state.level.map[row]?.[col] ?? 0;
+                    if (tileId !== 0) this.createEditorCellArt(cell, tileId);
                 } else if (terrain) {
-                    this.items.spawn(
+                    const icon = this.items.spawn(
                         cell,
                         terrain.id,
                         `Terrain-${terrain.id}`,
@@ -164,6 +164,7 @@ export class BoardView {
                         0,
                         0,
                     );
+                    if (trap && icon) this.trapNodes.set(key, icon);
                 }
             }
         }
@@ -176,21 +177,42 @@ export class BoardView {
         this.updateCameraPosition();
     }
 
-    public followSheep(_state: GameState, _resolution?: TurnResolution): void {
+    public center(): void {
+        this.cameraOffset = new Vec3();
+        this.updateCameraPosition();
     }
 
-    public focusCell(_row: number, _col: number, _state: GameState): void {
+    public focusCell(row: number, col: number, state: GameState): void {
+        this.cameraOffset = this.positionFor(row, col, state).negative();
+        this.updateCameraPosition();
     }
 
-    public async animateTurn(resolution: TurnResolution): Promise<void> {
+    public async animateTurn(resolution: TurnResolution, onLanding: () => void): Promise<void> {
         if (!this.state) return;
         const state = this.state;
+        const distance = Math.max(0, ...resolution.movements.map(({ from, to }) =>
+            Math.abs(from.row - to.row) + Math.abs(from.col - to.col)));
+        const duration = Math.min(0.34, 0.12 + distance * 0.033);
         const phaseOne = resolution.movements.flatMap((movement) => {
             const node = this.actorNodes.get(movement.key);
-            if (!node) return [];
-            return [this.tweenPosition(node, this.positionFor(movement.to.row, movement.to.col, state), 0.35)];
+            if (!node || (movement.to.row === movement.from.row && movement.to.col === movement.from.col)) return [];
+            const horizontal = movement.to.col !== movement.from.col;
+            const stretch = horizontal ? new Vec3(1.1, 0.91, 1) : new Vec3(0.91, 1.1, 1);
+            tween(node).to(duration * 0.45, { scale: stretch }).to(duration * 0.55, { scale: Vec3.ONE }).start();
+            return [this.tweenPosition(node, this.positionFor(movement.to.row, movement.to.col, state), duration)];
         });
+        if (Math.max(state.rows, state.cols) > MAX_VISIBLE_CELLS && !this.cameraPanning) {
+            const sheep = chooseFollowSheep(resolution.state, resolution) ?? chooseFollowSheep(state, resolution);
+            const move = resolution.movements.find(item => item.key === sheep?.key);
+            if (move && (move.from.row !== move.to.row || move.from.col !== move.to.col)) {
+                const target = this.followOffset(move.to.row, move.to.col, state);
+                phaseOne.push(this.tweenPosition(this.frame, target, duration).then(() => {
+                    this.cameraOffset = target;
+                }));
+            }
+        }
         await Promise.all(phaseOne);
+        onLanding();
 
         const effects: Array<Promise<void>> = [];
         resolution.events.escaped.forEach((key) => {
@@ -216,6 +238,18 @@ export class BoardView {
             }
         });
         await Promise.all(effects);
+        const { escaped, trappedSheep, trappedWolves, eaten } = resolution.events;
+        for (const key of [...escaped, ...trappedSheep, ...trappedWolves, ...eaten]) {
+            this.actorNodes.get(key)?.destroy();
+            this.actorNodes.delete(key);
+        }
+        for (const [key, icon] of this.trapNodes) {
+            if (resolution.state.traps.some(t => this.positionKey(t.row, t.col) === key)) continue;
+            icon.destroy();
+            this.trapNodes.delete(key);
+        }
+        this.state = resolution.state;
+        this.updateRenderedPositions(this.state);
     }
 
     private updateRenderedPositions(state: GameState): void {
@@ -234,11 +268,22 @@ export class BoardView {
     private decorateMapBase(node: Node, width: number, height: number): void {
         const graphics = node.getComponent(Graphics);
         if (!graphics) return;
-        graphics.fillColor = new Color(84, 123, 61, 105);
-        for (let x = -width / 2 + 12; x < width / 2 - 8; x += 24) {
-            graphics.rect(x, -height / 2 + 7, 9, 2);
+        for (const [inset, thickness, color] of [
+            [4, 5, new Color(208, 133, 63)],
+            [3, 1.5, new Color(255, 218, 130)],
+            [7, 2, new Color(96, 70, 40)],
+        ] as const) {
+            graphics.strokeColor = color;
+            graphics.lineWidth = thickness;
+            graphics.roundRect(-width / 2 + inset, -height / 2 + inset,
+                width - inset * 2, height - inset * 2, Math.max(1, 8 - inset));
+            graphics.stroke();
         }
-        graphics.fill();
+        graphics.fillColor = new Color(255, 234, 159);
+        for (const x of [-1, 1]) for (const y of [-1, 1]) {
+            graphics.circle(x * (width / 2 - 5), y * (height / 2 - 5), 1.6);
+            graphics.fill();
+        }
     }
 
     public async animateRestore(target: GameState): Promise<void> {
@@ -296,20 +341,11 @@ export class BoardView {
         const cell = this.cellNodes.get(this.positionKey(row, col));
         if (!cell) return;
         cell.getChildByName('EditorCellArt')?.destroy();
-        cell.getChildByName('GrassTile')?.destroy();
-        const fill = this.grassFill(row, col);
-        drawPanel(cell, this.cellSize, this.cellSize, {
-            fill,
-            stroke: new Color(229, 231, 165, 76),
-            lineWidth: 1,
-            radius: 1,
-        });
-        this.createGrassTile(cell, row, col);
         if (id !== 0) this.createEditorCellArt(cell, id);
     }
 
     private createGrassTile(cell: Node, row: number, col: number): void {
-        const size = Math.max(1, this.cellSize - 2);
+        const size = this.cellSize;
         createSprite(cell, 'GrassTile', this.assets.grassForCell(row, col), size, size);
     }
 
@@ -323,12 +359,6 @@ export class BoardView {
     private isFullCellObstacle(id: number): boolean {
         // 仅水地块铺满格子
         return getTileKind(id) === 'obstacle' && getVariantIndex(id) === 0;
-    }
-
-    private grassFill(row: number, col: number): Color {
-        return (row + col) % 2 === 0
-            ? new Color(126, 181, 91, 250)
-            : new Color(116, 170, 82, 250);
     }
 
     private createActor(parent: Node, entity: Entity, state: GameState): void {
@@ -361,9 +391,21 @@ export class BoardView {
         this.keyboardBound = false;
     }
 
+    private followOffset(row: number, col: number, state: GameState): Vec3 {
+        const origin = viewportAround({ row, col }, state.rows, state.cols);
+        const stride = this.cellSize + this.gap;
+        return new Vec3(
+            (Math.max(0, state.cols - MAX_VISIBLE_CELLS) / 2 - origin.col) * stride,
+            (origin.row - Math.max(0, state.rows - MAX_VISIBLE_CELLS) / 2) * stride,
+            0,
+        );
+    }
+
     private clampCameraOffset(offset: Vec3): Vec3 {
-        const maxX = Math.max(0, (this.boardWidth - this.options.width) / 2);
-        const maxY = Math.max(0, (this.boardHeight - this.options.height) / 2);
+        const host = this.frame.parent!.getComponent(UITransform)!;
+        const padding = this.options.editorMode ? 0 : 16;
+        const maxX = Math.max(0, (this.boardWidth - padding - host.width) / 2);
+        const maxY = Math.max(0, (this.boardHeight - padding - host.height) / 2);
         return new Vec3(
             Math.max(-maxX, Math.min(maxX, offset.x)),
             Math.max(-maxY, Math.min(maxY, offset.y)),
@@ -372,7 +414,7 @@ export class BoardView {
     }
 
     private touchCenter(event: EventTouch): Vec2 | null {
-        const touches = event.getTouches();
+        const touches = event.getAllTouches();
         if (touches.length < 2) return null;
         const first = touches[0].getUILocation();
         const second = touches[1].getUILocation();
@@ -398,9 +440,10 @@ export class BoardView {
             this.cameraPanning = false;
             return true;
         }
+        const scale = this.frame.worldScale;
         this.cameraOffset = this.clampCameraOffset(new Vec3(
-            this.cameraPanOrigin.x + center.x - this.cameraPanStart.x,
-            this.cameraPanOrigin.y + center.y - this.cameraPanStart.y,
+            this.cameraPanOrigin.x + (center.x - this.cameraPanStart.x) / scale.x,
+            this.cameraPanOrigin.y + (center.y - this.cameraPanStart.y) / scale.y,
             0,
         ));
         this.frame.setPosition(this.cameraOffset);
@@ -417,19 +460,21 @@ export class BoardView {
     }
 
     private bindInput(): void {
-        this.frame.on(Node.EventType.TOUCH_START, (event: EventTouch) => {
+        const surface = this.frame.parent!;
+        surface.on(Node.EventType.TOUCH_START, (event: EventTouch) => {
             if (this.startCameraPan(event)) return;
+            this.endCameraPan();
             if (!this.options.onSwipe) return;
-            this.cameraPanConsumed = false;
             this.touchStart = event.getUILocation();
         });
-        this.frame.on(Node.EventType.TOUCH_MOVE, (event: EventTouch) => {
+        surface.on(Node.EventType.TOUCH_MOVE, (event: EventTouch) => {
             if (this.updateCameraPan(event)) return;
             this.startCameraPan(event);
         });
         const finishSwipe = (event: EventTouch): void => {
             if (this.cameraPanning || this.cameraPanConsumed) {
-                this.endCameraPan();
+                // Keep both releases consumed until a fresh single-touch gesture begins.
+                this.cameraPanning = false;
                 return;
             }
             if (!this.options.onSwipe) return;
@@ -444,8 +489,8 @@ export class BoardView {
                 : (dy > 0 ? 'up' : 'down');
             this.options.onSwipe?.(direction);
         };
-        this.frame.on(Node.EventType.TOUCH_END, finishSwipe);
-        this.frame.on(Node.EventType.TOUCH_CANCEL, finishSwipe);
+        surface.on(Node.EventType.TOUCH_END, finishSwipe);
+        surface.on(Node.EventType.TOUCH_CANCEL, finishSwipe);
         if (this.options.onSwipe) {
             input.on(Input.EventType.KEY_DOWN, this.onKeyDown, this);
             this.keyboardBound = true;

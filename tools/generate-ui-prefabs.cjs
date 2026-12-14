@@ -296,7 +296,6 @@ buildPrefab(popupsDir, 'UIResultModal', [
     sprite('ModalShade', 'ui-overlay', 430, 760),
     { name: 'ModalPanel', sprite: 'ui-modal', width: 330, height: 270, children: [
         sprite('ModalHero', 'hero-main', 112, 112, 0, 74),
-        label('ModalTitle', '逃跑成功', 290, 40, 0, 16, 27, { bold: true, textColor: { r: 61, g: 42, b: 21, a: 255 } }),
         label('ModalMessage', '小羊成功逃脱。', 284, 66, 0, -34, 16, { textColor: { r: 94, g: 64, b: 29, a: 255 } }),
         sprite('ModalHome', 'button-home', 48, 50, -80, -99),
         sprite('ModalReplay', 'button-replay', 48, 50, -18, -99),

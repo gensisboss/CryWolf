@@ -39,11 +39,23 @@ function solve(level, maxDepth = 20, maxStates = 200000) {
     return null;
 }
 
-test('all generated campaign levels replay to a win', () => {
+test('all 50 levels have a no-casualty route independent of wolf target selection', () => {
     const file = path.join(__dirname, '..', 'assets', 'resources', 'data', 'levels.json');
     const levels = JSON.parse(fs.readFileSync(file, 'utf8')).levels;
-    levels.slice(10).forEach((level, index) => {
-        assert.notEqual(solve(level), null, `level ${index + 11} should be solvable`);
+    assert.deepEqual(levels, require('../tools/generate-campaign.cjs'));
+    const { search } = require('../tools/campaign-search.cjs');
+    const { normalizeLevels } = require('../temp/domain-tests/LevelEditorRules.js');
+    normalizeLevels({ levels }).forEach((level, index) => {
+        const route = search(level, { safe: true });
+        assert.ok(route, `level ${index + 1} needs a safe route`);
+        let state = createInitialState(level);
+        for (const direction of route.path) {
+            state = resolveTurn(state, direction, () => assert.fail('route depends on a wolf attack')).state;
+        }
+        assert.equal(state.status, 'win');
+        assert.equal(state.sheep.length + state.escapedSheep, createInitialState(level).sheep.length);
+        if (index < 10) assert.ok(route.path.length <= 6);
+        if (index >= 40) assert.ok(solve(level) >= 9);
     });
 });
 

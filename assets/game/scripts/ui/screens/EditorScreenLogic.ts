@@ -1,4 +1,4 @@
-import { Color, Node, UITransform } from 'cc';
+import { Color, Label, Mask, Node, UITransform } from 'cc';
 import {
     BOX_IDS,
     OBSTACLE_IDS,
@@ -69,7 +69,7 @@ export class EditorScreenLogic extends UiLogicBase {
     private editorMap = createEmptyMap(6, 6);
     private selectedEditorGroup = 'sheep';
     private selectedEditorId: number = SHEEP_IDS[0];
-    private editorMessage = '选择下方素材，点击地图放置';
+    private editorMessage = '';
     private editorScreenRefreshScheduled = false;
     private editorPaletteRefreshScheduled = false;
 
@@ -110,12 +110,13 @@ export class EditorScreenLogic extends UiLogicBase {
         bindButton(requireNode(ui.top, 'RowsPlus'), () => this.changeEditorSize(1, 0));
         bindButton(requireNode(ui.top, 'ColsMinus'), () => this.changeEditorSize(0, -1));
         bindButton(requireNode(ui.top, 'ColsPlus'), () => this.changeEditorSize(0, 1));
-        bindButton(requireNode(ui.top, 'ResizeMap'), () => this.updateEditorMessage());
+        bindButton(requireNode(ui.top, 'ResizeMap'), () => this.board?.center());
         bindButton(requireNode(ui.top, 'ClearButton'), () => this.clearEditor());
         bindButton(requireNode(ui.top, 'PlayButton'), () => this.actions.onPlay(this.buildEditorLevel()));
         bindButton(requireNode(ui.top, 'SaveButton'), () => void this.saveEditorLevel());
 
         const boardSize = ui.boardHost.getComponent(UITransform)!;
+        ui.boardHost.addComponent(Mask);
         this.board = new BoardView(ui.boardHost, this.assets, this.items, {
             width: boardSize.width,
             height: boardSize.height,
@@ -142,7 +143,11 @@ export class EditorScreenLogic extends UiLogicBase {
 
     private refreshEditorPalette(): void {
         if (!this.ui?.bottom.isValid) return;
-        this.ui.palette.removeAllChildren();
+        this.ui.palette.destroyAllChildren();
+        for (const group of EDITOR_GROUPS) {
+            const tab = requireNode(this.ui.editorTabs, `Tab-${group.key}`).getComponent(Label)!;
+            tab.color = group.key === this.selectedEditorGroup ? new Color(255, 213, 91) : new Color(239, 249, 230);
+        }
         this.buildEditorPalette(this.ui.palette);
         this.updateEditorMessage();
     }
@@ -235,7 +240,7 @@ export class EditorScreenLogic extends UiLogicBase {
     }
 
     private updateEditorMessage(): void {
-        void this.editorMessage;
+        if (this.ui?.message.isValid) this.ui.message.string = this.editorMessage;
     }
 
     private async saveEditorLevel(): Promise<void> {
