@@ -165,7 +165,7 @@
 
 音频目录：`assets/resources/audio`
 
-- `bgm.wav`：32 秒循环，拨弦伴奏、钟声和笛声使用独立于音效的 AudioSource。胜负结算时短暂降低音乐音量。
+- `bgm.wav`：120 秒循环，96 BPM，轻鼓、沙锤、拨弦、钟声和笛声。独立音轨后台加载，结算时根据音效时长降低音乐音量。
 - `click.wav`：按钮点击。
 - `slide.wav`：角色滑动。
 - `escape.wav`：小羊进村。

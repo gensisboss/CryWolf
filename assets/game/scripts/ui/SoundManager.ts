@@ -63,16 +63,12 @@ export class SoundManager {
                 // Sound is optional and must never prevent the game from starting.
             }
         }));
-        try {
-            this.music = await new Promise<AudioClip>((resolve, reject) => {
-                resources.load('audio/bgm', AudioClip, (error, asset) => {
-                    if (error || !asset) reject(error ?? new Error('Missing background music'));
-                    else resolve(asset);
-                });
-            });
-        } catch {
-            this.music = null;
-        }
+        // Do not hold the first playable screen until the full music loop downloads.
+        resources.load('audio/bgm', AudioClip, (error, asset) => {
+            if (error || !asset || !this.musicSource.isValid) return;
+            this.music = asset;
+            this.playMusic();
+        });
     }
 
     public play(key: SoundKey, volume = 1): void {
@@ -84,7 +80,8 @@ export class SoundManager {
             Tween.stopAllByTarget(this.mix);
             const update = (): void => { this.musicSource.volume = this.mix.volume; };
             tween(this.mix).to(0.08, { volume: 0.10 }, { onUpdate: update })
-                .delay(0.68).to(0.52, { volume: 0.32 }, { onUpdate: update }).start();
+                .delay(Math.max(0, clip.getDuration() - 0.3))
+                .to(0.52, { volume: 0.32 }, { onUpdate: update }).start();
         }
         this.source.playOneShot(clip, volume);
     }
