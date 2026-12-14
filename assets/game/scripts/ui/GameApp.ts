@@ -56,7 +56,7 @@ export class GameApp extends Component {
     @property
     private limitLevelJumpByMaxCompleted = true;
 
-    private readonly assets = new AssetCatalog();
+    private readonly assets = new AssetCatalog(() => this.currentLevel);
     private readonly repository = new GameDataRepository();
     private readonly store = new ProgressStore();
     private readonly items = new BoardItemFactory(this.assets);

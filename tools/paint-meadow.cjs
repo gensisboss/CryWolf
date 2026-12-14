@@ -195,54 +195,7 @@ function crate(i) {
     }
     box(42,46,16,16,4,[honey,'#8ce2b1','#ff8068','#dcdceb'][i],ink,2.8);
 }
-function spikePit() {
-    shape('M5 51L21 31L78 31L95 51V72L80 89H20L5 72Z','#53465e',ink,4);
-    shape('M5 51L21 31H78L95 51L80 78H20Z','#978ba0',ink,3);
-    shape('M12 53L25 38H75L88 53L76 71H24Z','#231831',ink,2);
-    for (const [x,y,s] of [[27,61,.77],[73,61,.77],[50,66,1.12],[35,72,.58],[65,72,.58]]) {
-        at(x,y,s,0,()=>{
-            shape('M-13 0L0 -50L13 0L0 5Z','#8199bb','#261d35',3.5);
-            shape('M-11 -1L0 -44V2Z','#ebfbff');
-            line('M-7 -5L-2 -26','#fff',2.5);
-        });
-    }
-    line('M24 82H76','#fd6950',4);
-    pair(()=>oval(13,69,3,3,'#fdf7d8',ink,1.6));
-}
-function snapBloom() {
-    pair(()=>{
-        shape('M51 82Q19 100 4 61Q22 59 33 68L31 54Q50 61 51 82Z','#49be63',ink,3.5);
-        line('M15 68Q31 83 47 81','#c3ef58',3);
-    });
-    shape('M29 72Q13 49 23 26Q33 6 55 10Q83 13 88 42L80 44L81 64Q59 87 29 72Z',gradient(10,78,'#ff5980','#bd1853'),ink,4);
-    oval(41,21,6,4,paper);oval(60,23,4,5,paper);oval(29,33,3,3,paper);
-    shape('M18 47Q47 29 87 37Q85 70 52 76Q25 77 18 47Z','#541837',ink,3);
-    shape('M34 66Q46 50 67 64Q50 78 34 66Z','#ff6e8e');
-    shape('M27 43L42 39L38 56Z M50 37L65 35L58 51Z M70 36L83 36L76 48Z M25 59L33 51L37 68Z M61 68L66 54L74 61Z',paper,ink,1.8);
-    const lips='M19 47Q46 30 87 37 M19 52Q44 97 85 51';
-    line(lips,ink,10);line(lips,'#ff5676',5);line('M28 41Q40 36 50 36','#ffcec4',2);
-}
-function quicksand() {
-    shape('M6 48Q1 30 26 29Q36 11 61 22Q88 18 90 41Q105 56 87 70Q86 85 64 83Q47 96 30 83Q8 83 12 68Q1 62 6 48Z',gradient(18,88,'#fff09b','#ffb436','#ca6325'),ink,3.6);
-    oval(50,54,33,21,'#ba551f');
-    oval(50,56,21,13,'#522638');
-    const spiral='M12 53C10 26 81 17 88 47C95 80 23 87 21 56C20 36 75 34 73 53Q72 64 57 64';
-    line(spiral,'#913f22',10);line(spiral,'#ffca49',6);
-    line('M14 45Q26 24 68 30 M25 51Q36 40 56 43 M49 75Q74 74 84 60','#fff6ac',3);
-    for (const [x,y,r] of [[17,21,4],[28,13,2.5],[85,24,3],[91,79,3],[10,77,2]]) oval(x,y,r,r,'#ffd25a',ink,1.8);
-}
-function lavaPool() {
-    shape('M4 63L14 41L31 37L44 44L64 34L84 39L96 63L88 81L68 91L29 88L9 79Z','#503850',ink,3.5);
-    shape('M10 60Q19 43 36 49Q58 38 80 47L91 62Q88 72 71 73L66 86L59 75L38 78L33 85L27 73Q12 72 10 60Z','#ff4827','#952537',2.4);
-    line('M15 61Q28 74 51 68T84 60','#ffcd36',4);
-    shape('M30 61C16 45 38 36 29 23Q45 26 45 39Q58 29 52 9Q75 21 68 43L78 34Q83 62 60 65Z',gradient(10,64,'#ffbf25','#ff4a1e','#ef212f'),ink,3.3);
-    shape('M39 63Q32 57 42 45L48 52Q59 42 58 32Q76 56 59 64Z','#ffdf40');
-    shape('M47 63L55 50L59 63Z','#fff5ab');
-    for (const [x,y,r] of [[17,32,5],[81,21,4],[26,62,5],[77,59,6]]) {
-        oval(x,y,r,r,'#ff6720','#8d2630',2);oval(x-1,y-1,r*.44,r*.38,'#fff18a');
-    }
-    line('M13 73L23 80 M77 80L85 75','#92718a',3);
-}
+const drawTrap = require('./paint-traps.cjs');
 function pond() {
     box(1,1,98,98,13,'#3a644f','#3a644f',2);
     box(3,5,94,92,11,'#beee9d');
@@ -573,7 +526,7 @@ function ui() {
 }
 
 const drawActor = require('./paint-cast.cjs');
-const traps = [spikePit, snapBloom, quicksand, lavaPool];
+const traps = [0,1,2,3].map(index => () => drawTrap(c,index));
 if (process.argv.includes('--traps')) {
     traps.forEach((draw,i)=>{
         begin(100,100,2.56);

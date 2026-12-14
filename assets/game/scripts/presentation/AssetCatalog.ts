@@ -96,6 +96,8 @@ function loadSpriteFrame(file: string): Promise<SpriteFrame> {
 export class AssetCatalog {
     private readonly frames = new Map<AssetKey, SpriteFrame>();
 
+    public constructor(private readonly levelIndex: () => number) {}
+
     public async load(): Promise<void> {
         const entries = Object.entries(FILES) as Array<[AssetKey, string]>;
         const frames = await Promise.all(entries.map(([, file]) => loadSpriteFrame(file)));
@@ -124,6 +126,8 @@ export class AssetCatalog {
             trap: ['trap', 'trap2', 'trap3', 'trap4'],
         };
         const available = variants[kind];
-        return this.get(available[getVariantIndex(id) % available.length]);
+        // Six solar terms per season. Old custom maps may contain mixed trap IDs.
+        const index = kind === 'trap' ? Math.floor(this.levelIndex() / 6) : getVariantIndex(id);
+        return this.get(available[index % available.length]);
     }
 }

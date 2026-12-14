@@ -48,7 +48,7 @@ export const EDITOR_GROUPS: EditorGroup[] = [
         { label: '树林', id: OBSTACLE_IDS[1] },
     ] },
     { key: 'box', label: '箱子', tools: BOX_IDS.slice(0, 4).map((id, index) => ({ label: `箱子${index + 1}`, id })) },
-    { key: 'trap', label: '陷阱', tools: TRAP_IDS.slice(0, 4).map((id, index) => ({ label: `陷阱${index + 1}`, id })) },
+    { key: 'trap', label: '陷阱', tools: [{ label: '陷阱', id: TRAP_IDS[0] }] },
 ];
 
 export interface EditorScreenActions {

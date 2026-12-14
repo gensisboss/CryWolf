@@ -219,9 +219,12 @@ export class BoardView {
             const node = this.actorNodes.get(key);
             if (node) effects.push(this.tweenEnterVillage(node));
         });
-        [...resolution.events.trappedSheep, ...resolution.events.trappedWolves].forEach((key) => {
+        const trapped = new Set([...resolution.events.trappedSheep, ...resolution.events.trappedWolves]);
+        resolution.movements.forEach(({ key, to }) => {
+            if (!trapped.has(key)) return;
             const node = this.actorNodes.get(key);
-            if (node) effects.push(this.tweenTrapDeath(node));
+            const trap = this.trapNodes.get(this.positionKey(to.row, to.col));
+            if (node) effects.push(this.tweenTrapDeath(node, trap));
         });
 
         resolution.events.attacks.forEach((attack) => {
@@ -552,20 +555,22 @@ export class BoardView {
         });
     }
 
-    private tweenTrapDeath(node: Node): Promise<void> {
-        const opacity = node.getComponent(UIOpacity) ?? node.addComponent(UIOpacity);
-        const start = node.position.clone();
+    private tweenTrapDeath(node: Node, trap?: Node): Promise<void> {
+        if (!trap) return this.tweenDisappear(node, 0.3);
+        // Lift the trap above adjacent grass, keeping the shrinking actor in front.
+        trap.setParent(node.parent, true);
+        node.setSiblingIndex(-1);
         return new Promise((resolve) => {
             tween(node)
-                .to(0.09, { scale: new Vec3(1.16, 0.82, 1) }, { easing: 'quadOut' })
-                .to(0.30, {
-                    position: new Vec3(start.x, start.y - this.cellSize * 0.2, 0),
-                    eulerAngles: new Vec3(0, 0, 150),
-                    scale: new Vec3(0.08, 0.08, 1),
-                }, { easing: 'cubicIn' })
+                .to(0.19, { scale: new Vec3(0.54, 0.54, 1) }, { easing: 'quadIn' })
+                .to(0.12, { scale: new Vec3(0, 0, 1) }, { easing: 'quadIn' })
+                .start();
+            tween(trap)
+                .to(0.19, { scale: new Vec3(1.38, 1.38, 1) }, { easing: 'quadOut' })
+                .to(0.12, { scale: new Vec3(1.12, 0.86, 1) }, { easing: 'quadIn' })
+                .to(0.16, { scale: new Vec3(0, 0, 1) }, { easing: 'quadIn' })
                 .call(() => resolve())
                 .start();
-            tween(opacity).delay(0.12).to(0.27, { opacity: 0 }).start();
         });
     }
 
