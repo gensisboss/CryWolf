@@ -8,6 +8,7 @@ import {
     resources,
     Sprite,
     SpriteFrame,
+    Texture2D,
     tween,
     UIOpacity,
     UITransform,
@@ -48,6 +49,45 @@ interface WeatherParticle {
 const DESIGN_WIDTH = 1080;
 const DESIGN_HEIGHT = 1920;
 const CLOUD_FRAME_PATH = 'art/cloud-panel/spriteFrame';
+
+// Shadow, midtone and highlight for the orchard, shrubs and grass tiles.
+const FOLIAGE = {
+    spring: [[45, 100, 71], [108, 185, 76], [226, 248, 151]],
+    summer: [[19, 74, 65], [38, 155, 91], [166, 230, 114]],
+    autumn: [[111, 48, 42], [224, 103, 37], [255, 228, 126]],
+    winter: [[48, 85, 113], [134, 190, 218], [252, 254, 255]],
+};
+
+function colorVegetation(texture: Texture2D, season: SeasonKind): boolean {
+    const image = texture.image?.data;
+    if (typeof HTMLImageElement === 'undefined' || !(image instanceof HTMLImageElement)) return false;
+    const canvas = document.createElement('canvas');
+    canvas.width = texture.width;
+    canvas.height = texture.height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return false;
+    // Always sample the original artwork, never the previous season's pixels.
+    ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+    const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const data = pixels.data;
+    const palette = FOLIAGE[season];
+    for (let i = 0; i < data.length; i += 4) {
+        const green = data[i + 1];
+        const chroma = Math.min(green - data[i], green - data[i + 2]);
+        if (chroma <= 0 || !data[i + 3]) continue;
+        const weight = Math.min(1, chroma / 18);
+        const tone = Math.max(0, Math.min(2, (green - 80) / 80));
+        const low = tone < 1 ? 0 : 1;
+        for (let channel = 0; channel < 3; channel++) {
+            const start = palette[low][channel];
+            const color = start + (palette[low + 1][channel] - start) * (tone - low);
+            data[i + channel] += (color - data[i + channel]) * weight;
+        }
+    }
+    ctx.putImageData(pixels, 0, 0);
+    texture.uploadData(canvas);
+    return true;
+}
 
 const SPRING_TINT = new Color(136, 216, 100, 52);
 const SUMMER_TINT = new Color(66, 176, 68, 50);
@@ -100,6 +140,7 @@ export class SolarTermWeatherSystem extends Component {
     private activeConfig: SolarTermWeatherConfig = TERM_CONFIGS[0];
     private previewTerm = 0;
     private elapsed = 0;
+    private readonly painted = new WeakMap<Texture2D, SeasonKind>();
 
     protected start(): void {
         this.ensureRootSize();
@@ -127,6 +168,7 @@ export class SolarTermWeatherSystem extends Component {
         this.activeConfig = TERM_CONFIGS[normalized - 1];
         this.ensureRootSize();
         this.ensureLayers();
+        this.applyLandscape();
         this.drawTint();
         this.buildClouds();
         this.buildParticles();
@@ -149,20 +191,39 @@ export class SolarTermWeatherSystem extends Component {
         }
     }
 
+    private applyLandscape(): void {
+        const season = this.activeConfig.season;
+        const paint = (frame?: SpriteFrame | null) => {
+            if (!frame) return;
+            // Dynamic atlases would keep a stale copy after a season change.
+            frame.packable = false;
+            const texture = frame.texture;
+            if (!(texture instanceof Texture2D) || this.painted.get(texture) === season) return;
+            if (colorVegetation(texture, season)) this.painted.set(texture, season);
+        };
+        paint(this.node.parent?.getChildByName('Background')?.getComponent(Sprite)?.spriteFrame);
+        paint(resources.get('art/obstacle-2/spriteFrame', SpriteFrame));
+        for (let i = 1; i <= 12; i++) paint(resources.get(`art/grass-tile-${i}/spriteFrame`, SpriteFrame));
+    }
+
     private ensureLayers(): void {
         this.tintLayer = this.ensureLayer('SeasonTint');
         this.hazeLayer = this.ensureLayer('WeatherHaze');
         this.cloudLayer = this.ensureLayer('WeatherClouds');
-        this.particleLayer = this.ensureLayer('WeatherParticles');
+        // Graphics-only sibling above the UI, with no touch listeners or input blockers.
+        const canvas = this.node.parent!;
+        this.particleLayer = this.ensureLayer('WeatherParticles', canvas);
+        this.particleLayer.setScale(this.node.scale);
+        this.particleLayer.setSiblingIndex(canvas.children.length - 1);
         this.lightningLayer = this.ensureLayer('WeatherLightning');
     }
 
-    private ensureLayer(name: string): Node {
-        let node = this.node.getChildByName(name);
+    private ensureLayer(name: string, parent = this.node): Node {
+        let node = parent.getChildByName(name);
         if (!node?.isValid) {
             node = new Node(name);
             node.layer = Layers.Enum.UI_2D;
-            this.node.addChild(node);
+            parent.addChild(node);
         }
         const rootTransform = this.node.getComponent(UITransform)!;
         const transform = node.getComponent(UITransform) ?? node.addComponent(UITransform);
@@ -192,7 +253,7 @@ export class SolarTermWeatherSystem extends Component {
         this.drawFullRect(this.hazeLayer!, rootTransform.width, rootTransform.height, haze);
         const hazeOpacity = this.hazeLayer!.getComponent(UIOpacity) ?? this.hazeLayer!.addComponent(UIOpacity);
         hazeOpacity.opacity = this.activeConfig.weather === 'sunny' ? 150 : 220;
-        this.lightningLayer!.removeAllChildren();
+        this.lightningLayer!.active = this.activeConfig.weather === 'storm';
         if (this.activeConfig.weather === 'storm') {
             const flash = this.ensureLayer('WeatherLightning');
             this.drawFullRect(flash, rootTransform.width, rootTransform.height, new Color(230, 246, 255, 255));
@@ -355,6 +416,17 @@ export class SolarTermWeatherSystem extends Component {
         }
 
         if (config.weather === 'snow' || config.weather === 'heavySnow' || config.weather === 'frost') {
+            if (particle.variant === 0 && config.weather !== 'frost') {
+                const radius = particle.size * 0.65;
+                for (let i = 0; i < 3; i++) {
+                    const x = radius * Math.cos(i * Math.PI / 3);
+                    const y = radius * Math.sin(i * Math.PI / 3);
+                    g.moveTo(-x, -y);
+                    g.lineTo(x, y);
+                }
+                g.stroke();
+                return;
+            }
             g.circle(0, 0, particle.size * (config.weather === 'frost' ? 0.25 : 0.38));
             g.fill();
             return;

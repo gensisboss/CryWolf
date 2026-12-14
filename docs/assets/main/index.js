@@ -546,7 +546,7 @@ System.register("chunks:///_virtual/EditorScreenUI.ts",["cc","./UiBinding.ts"],(
 
 System.register("chunks:///_virtual/EntityCatalog.ts",["cc"],(function(e){var t;return{setters:[function(e){t=e.cclegacy}],execute:function(){e({getTileKind:_,getVariantIndex:function(e){var t=_(e),c={sheep:a,wolf:n,obstacle:r,trap:s,village:i,box:o}[t];return c?Math.max(0,c.indexOf(e)):0}}),t._RF.push({},"bea8fCrz7xCmqrrRPRs7eo8","EntityCatalog",void 0);var a=e("SHEEP_IDS",[10,11,12,13,14,15,16,17,18,19]),n=e("WOLF_IDS",[20,21,22,23,24,25,26,27,28,29]),r=e("OBSTACLE_IDS",[30,31]),s=e("TRAP_IDS",[40,41,42,43,44,45,46,47,48,49]),i=e("VILLAGE_IDS",[50,51,52,53,54,55,56,57,58,59]),o=e("BOX_IDS",[60,61,62,63,64,65,66,67,68,69]),c=new Set(a),S=new Set(n),l=new Set(r),u=new Set(s),h=new Set(i),f=new Set(o);function _(e){return c.has(e)?"sheep":S.has(e)?"wolf":l.has(e)?"obstacle":u.has(e)?"trap":h.has(e)?"village":f.has(e)?"box":"clear"}t._RF.pop()}}}));
 
-System.register("chunks:///_virtual/GameApp.ts",["./rollupPluginModLoBabelHelpers.js","cc","./GameRules.ts","./GameDataRepository.ts","./AssetCatalog.ts","./SolarTermWeatherSystem.ts","./ProgressStore.ts","./UiFactory.ts","./SoundManager.ts","./LoadingTransition.ts","./UIButton.ts","./BoardItemFactory.ts","./MainScreenUI.ts","./MainScreenLogic.ts","./GameScreenUI.ts","./GameScreenLogic.ts","./EditorScreenUI.ts","./EditorScreenLogic.ts","./ResultModalUI.ts","./ResultModalLogic.ts","./GuideScreenUI.ts","./GuideScreenLogic.ts","./UiLayerLevel.ts","./ViewManager.ts"],(function(e){var t,i,s,n,r,o,a,h,u,l,c,d,g,p,v,L,f,m,y,w,b,S,x,M,k,C,T,G,I,U,B,H,P,R,E,N,W,z,V,A,D,F,q,_,O;return{setters:[function(e){t=e.applyDecoratedDescriptor,i=e.inheritsLoose,s=e.initializerDefineProperty,n=e.assertThisInitialized,r=e.asyncToGenerator,o=e.regeneratorRuntime},function(e){a=e.cclegacy,h=e._decorator,u=e.Node,l=e.view,c=e.Sprite,d=e.UITransform,g=e.screen,p=e.ResolutionPolicy,v=e.Canvas,L=e.Color,f=e.BlockInputEvents,m=e.Component,y=e.profiler},function(e){w=e.createInitialState,b=e.cloneGameState,S=e.resolveTurn},function(e){x=e.GameDataRepository},function(e){M=e.AssetCatalog},function(e){k=e.SolarTermWeatherSystem},function(e){C=e.ProgressStore},function(e){T=e.createPanel,G=e.createLabel,I=e.createUiNode},function(e){U=e.SoundManager},function(e){B=e.LoadingTransition},function(e){H=e.UIButton},function(e){P=e.BoardItemFactory},function(e){R=e.MainScreenUI},function(e){E=e.MainScreenLogic},function(e){N=e.GameScreenUI},function(e){W=e.GameScreenLogic},function(e){z=e.EditorScreenUI},function(e){V=e.EditorScreenLogic},function(e){A=e.ResultModalUI},function(e){D=e.ResultModalLogic},function(e){F=e.GuideScreenUI},function(e){q=e.GuideScreenLogic},function(e){_=e.UiLayerLevel},function(e){O=e.ViewManager}],execute:function(){var J,j,X,K,Q,Y,Z,$,ee,te,ie,se,ne,re;a._RF.push({},"20ac2h02kBJSKnSjl3oEA/T","GameApp",void 0);var oe=1080,ae=1920,he=Math.min(oe/430,2.526315789473684),ue=h.ccclass,le=h.property;e("GameApp",(J=ue("GameApp"),j=le(u),X=le(u),K=le(u),Q=le(u),Y=le(u),J((ee=t(($=function(e){function t(){for(var t,i=arguments.length,r=new Array(i),o=0;o<i;o++)r[o]=arguments[o];return t=e.call.apply(e,[this].concat(r))||this,s(t,"viewLayer",ee,n(t)),s(t,"weatherLayer",te,n(t)),s(t,"popLayer",ie,n(t)),s(t,"guideLayer",se,n(t)),s(t,"transitionCloud",ne,n(t)),s(t,"limitLevelJumpByMaxCompleted",re,n(t)),t.assets=new M,t.repository=new x,t.store=new C,t.items=new P(t.assets),t.views=void 0,t.sounds=void 0,t.screenWidth=430,t.screenHeight=760,t.levels=[],t.guides=[],t.currentLevel=0,t.maxUnlockedLevel=0,t.maxCompletedLevels=0,t.seenGuideLevels=new Set,t.state=null,t.playtestLevel=null,t.progressTracking=!0,t.isMoving=!1,t.isTransitioning=!1,t.history=[],t.moves=0,t.gameLogic=null,t.editorLogic=null,t.guideLogic=null,t.mainLogic=null,t.board=null,t.weatherSystem=null,t}i(t,e);var a=t.prototype;return a.start=function(){this.boot()},a.onDestroy=function(){l.off("canvas-resize",this.handleCanvasResize,this),H.setClickSoundPlayer(null),B.dispose(this.transitionCloud)},a.boot=function(){var e=r(o().mark((function e(){var t,i,s,n,r=this;return o().wrap((function(e){for(;;)switch(e.prev=e.next){case 0:return y.hideStats(),e.prev=1,this.updateViewportMetrics(),this.ensureLayerNodes(),this.configureLayerNodes(),this.views=new O(((t={})[_.View]=this.requireLayer(this.viewLayer,"View"),t[_.Pop]=this.requireLayer(this.popLayer,"Pop"),t[_.Guide]=this.requireLayer(this.guideLayer,"Guide"),t)),this.views.prepareMainScreen(this.screenWidth,this.screenHeight),this.sounds=new U(this.node),H.setClickSoundPlayer((function(e){return r.sounds.play("click",e)})),this.transitionCloud&&B.configure(this.transitionCloud,this.node,1296),l.on("canvas-resize",this.handleCanvasResize,this),e.next=13,this.views.load();case 13:return e.next=15,Promise.all([this.repository.loadLevels(),this.repository.loadGuides(),this.assets.load(),this.items.load(),this.sounds.load()]).then((function(e){return[e[0],e[1]]}));case 15:if(i=e.sent,s=i[0],n=i[1],this.levels=s,this.guides=n,0!==this.levels.length){e.next=22;break}throw new Error("No playable levels found");case 22:this.maxCompletedLevels=Math.min(this.store.loadMaxCompletedLevels(),this.levels.length),this.maxUnlockedLevel=Math.min(this.maxCompletedLevels,this.levels.length-1),this.currentLevel=this.resumeLevelIndex(),this.seenGuideLevels=this.store.loadSeenGuideLevels(),this.state=w(this.levels[this.currentLevel]),this.showStartScreen(),this.sounds.playMusic(),e.next=35;break;case 31:e.prev=31,e.t0=e.catch(1),console.error("[GameApp] boot failed",e.t0),this.showBootError(e.t0 instanceof Error?e.t0.message:String(e.t0));case 35:case"end":return e.stop()}}),e,this,[[1,31]])})));return function(){return e.apply(this,arguments)}}(),a.requireLayer=function(e,t){if(!e)throw new Error("Main scene is missing layer node: "+t);return e},a.ensureLayerNodes=function(){var e,t,i,s=this,n=this.node,r=null!=(e=this.transitionCloud)?e:n.getChildByName("TransitionCloud"),o=function(e,t){if(null!=e&&e.isValid)return e;var i=n.getChildByName(t);if(i)return i;var o=I(n,t,s.screenWidth,s.screenHeight);return r&&o.setSiblingIndex(r.getSiblingIndex()),o};this.viewLayer=o(this.viewLayer,"View"),this.weatherLayer=o(this.weatherLayer,"WeatherSystem"),this.popLayer=o(this.popLayer,"Pop"),this.guideLayer=o(this.guideLayer,"Guide"),this.viewLayer.setSiblingIndex(Math.max(0,(null!=(t=null==r?void 0:r.getSiblingIndex())?t:n.children.length)-4)),this.weatherLayer.setSiblingIndex(this.viewLayer.getSiblingIndex()),this.popLayer.setSiblingIndex(this.viewLayer.getSiblingIndex()+1),this.guideLayer.setSiblingIndex(this.popLayer.getSiblingIndex()+1),r&&r.setSiblingIndex(this.guideLayer.getSiblingIndex()+1),this.weatherSystem=null!=(i=this.weatherLayer.getComponent(k))?i:this.weatherLayer.addComponent(k)},a.configureLayerNodes=function(){var e,t=this.node.getChildByName("Background"),i=null==t||null==(e=t.getComponent(c))||null==(e=e.spriteFrame)?void 0:e.originalSize;if(t&&i){var s=Math.max(this.screenWidth/i.width,this.screenHeight/i.height)*he;t.getComponent(d).setContentSize(i),t.setScale(s,s,1)}for(var n=0,r=[this.viewLayer,this.weatherLayer,this.popLayer,this.guideLayer];n<r.length;n++){var o,a=r[n];if(null!=a&&a.isValid)(null!=(o=a.getComponent(d))?o:a.addComponent(d)).setContentSize(this.screenWidth,this.screenHeight),a.setScale(he,he,1),a.setPosition(0,0,0)}},a.updateViewportMetrics=function(){var e=g.windowSize,t=e.height/e.width>=1.7777777777777777?p.FIXED_WIDTH:p.FIXED_HEIGHT;l.setDesignResolutionSize(oe,ae,t),this.node.getComponent(v).alignCanvasWithScreen=!0;var i=l.getVisibleSize();this.screenWidth=i.width/he,this.screenHeight=i.height/he},a.handleCanvasResize=function(){var e,t,i,s,n,r=this.views.currentViewName;this.updateViewportMetrics(),this.configureLayerNodes(),null==(e=this.weatherSystem)||e.applyLevel(this.currentLevel+1),"UIGame"===r&&null!=(t=this.guideLogic)&&t.active&&(this.closeGuide(!1),this.maybeShowGuide());var o=null==(i=this.popLayer)?void 0:i.getChildByName("UIResultModal");null==o||null==(s=o.getComponent(d))||s.setContentSize(this.screenWidth,this.screenHeight);var a=null==o?void 0:o.getChildByPath("PrefabContent/ModalShade");null==a||null==(n=a.getComponent(d))||n.setContentSize(this.screenWidth,this.screenHeight)},a.showBootError=function(e){var t;this.views||(this.ensureLayerNodes(),this.configureLayerNodes(),this.views=new O(((t={})[_.View]=this.requireLayer(this.viewLayer,"View"),t[_.Pop]=this.requireLayer(this.popLayer,"Pop"),t[_.Guide]=this.requireLayer(this.guideLayer,"Guide"),t)));for(var i=this.views.getLayerRoot(_.View),s=0,n=[].concat(i.children);s<n.length;s++){var r=n[s];this.views.isPersistent(r)?r.active=!1:r.destroy()}T(i,"BootErrorBackground",this.screenWidth,this.screenHeight,0,0,{fill:new L(60,86,53)}),G(i,"BootError","游戏资源加载失败\n"+e,this.screenWidth-40,220,20,new L(255,246,216))},a.showView=function(e){return this.disposeGameScreen(),this.views.show(e,this.screenWidth,this.screenHeight)},a.disposeGameScreen=function(){var e;null==(e=this.gameLogic)||e.dispose(),this.board=null,this.gameLogic=null},a.showStartScreen=function(){var e=this;this.progressTracking=!0,this.playtestLevel=null,this.history=[],this.disposeGameScreen();var t=this.views.show("UIMain",this.screenWidth,this.screenHeight);if(!this.mainLogic){var i=new R(t);this.mainLogic=new E(i,{onStart:function(){e.startMainGame()},onOpenEditor:function(){e.showEditorScreen()}})}this.mainLogic.bind(this.maxCompletedLevels,this.levels.length,this.sounds)},a.startMainGame=function(){var e=r(o().mark((function e(){return o().wrap((function(e){for(;;)switch(e.prev=e.next){case 0:if(!this.isTransitioning&&0!==this.levels.length){e.next=2;break}return e.abrupt("return");case 2:return this.progressTracking=!0,this.playtestLevel=null,this.currentLevel=this.resumeLevelIndex(),e.next=7,this.transitionToLevel(this.currentLevel);case 7:case"end":return e.stop()}}),e,this)})));return function(){return e.apply(this,arguments)}}(),a.resumeLevelIndex=function(){return Math.min(this.maxCompletedLevels,Math.max(0,this.levels.length-1))},a.buildGameScreen=function(){var e,t,i=this;if(this.state){var s=this.showView("UIGame"),n=new N(s);this.gameLogic=new W(n,this.assets,this.items,{onHome:function(){return i.goHome()},onReplay:function(){i.resetLevel()},onPrevious:function(){i.goPreviousLevel()},onNext:function(){i.goNextLevel()},onUndo:function(){i.undoPlaytestMove()},onSwipe:function(e){i.move(e)}}),this.gameLogic.bind({progressTracking:this.progressTracking,levelNumberText:this.progressTracking?"第 "+(this.currentLevel+1)+" 关":"关卡试玩",levelTitle:null!=(e=this.state.level.title)?e:"自定义关卡",state:this.state,sounds:this.sounds,moves:this.moves}),this.board=this.gameLogic.board,null==(t=this.weatherSystem)||t.applyLevel(this.currentLevel+1),this.updateUndoButton()}},a.move=function(){var e=r(o().mark((function e(t){var i,s,n,r,a,h,u,l,c,d=this;return o().wrap((function(e){for(;;)switch(e.prev=e.next){case 0:if(this.state&&this.board&&this.gameLogic&&"playing"===this.state.status){e.next=2;break}return e.abrupt("return");case 2:if(!(this.isMoving||this.isTransitioning||null!=(i=this.guideLogic)&&i.active)){e.next=4;break}return e.abrupt("return");case 4:if(s=S(this.state,t),n=s.events,r=n.escaped,a=n.attacks,h=n.trappedSheep,u=n.trappedWolves,(l=s.movements.some((function(e){var t=e.from,i=e.to;return t.row!==i.row||t.col!==i.col})))||a.length||r.length||h.length||u.length){e.next=10;break}return this.sounds.play("click",.26),e.abrupt("return");case 10:return this.progressTracking||this.history.push(b(this.state)),this.isMoving=!0,this.updateUndoButton(),l&&this.sounds.play("slide",.66),e.next=16,this.board.animateTurn(s,(function(){r.length&&d.sounds.play("escape",.72),(h.length||u.length)&&d.sounds.play("trap",.66),h.length&&d.sounds.play("death",.52),a.length&&(d.sounds.play("wolf",.56),d.scheduleOnce((function(){return d.sounds.play("eat",.72)}),.2))}));case 16:this.state=s.state,this.gameLogic.updateHud(this.state,++this.moves),this.isMoving=!1,"win"===this.state.status?(this.sounds.play("win",.9),this.progressTracking&&this.recordCompletedLevel(),c=this.progressTracking&&this.currentLevel>=this.levels.length-1,this.showResultModal(this.progressTracking&&!c,"win")):"lose"===this.state.status&&(this.sounds.play("lose",.9),this.showResultModal(!1,h.length&&!a.length?"trap":"wolf")),this.updateUndoButton();case 21:case"end":return e.stop()}}),e,this)})));return function(t){return e.apply(this,arguments)}}(),a.recordCompletedLevel=function(){var e=Math.min(this.currentLevel+1,this.levels.length);e<=this.maxCompletedLevels||(this.maxCompletedLevels=e,this.maxUnlockedLevel=Math.min(e,this.levels.length-1),this.store.saveMaxCompletedLevels(this.maxCompletedLevels))},a.resetLevel=function(){var e=r(o().mark((function e(){return o().wrap((function(e){for(;;)switch(e.prev=e.next){case 0:if(!this.isMoving&&!this.isTransitioning){e.next=2;break}return e.abrupt("return");case 2:if(this.progressTracking?this.levels[this.currentLevel]:this.playtestLevel){e.next=5;break}return e.abrupt("return");case 5:return e.next=7,this.transitionToLevel(this.currentLevel);case 7:case"end":return e.stop()}}),e,this)})));return function(){return e.apply(this,arguments)}}(),a.goPreviousLevel=function(){var e=r(o().mark((function e(){var t,i;return o().wrap((function(e){for(;;)switch(e.prev=e.next){case 0:if(!(!this.progressTracking||this.isMoving||this.isTransitioning||null!=(t=this.guideLogic)&&t.active)){e.next=2;break}return e.abrupt("return");case 2:if(!(this.currentLevel<=0)){e.next=5;break}return null==(i=this.gameLogic)||i.setMessage("已经是第一关"),e.abrupt("return");case 5:return e.next=7,this.transitionToLevel(this.currentLevel-1);case 7:case"end":return e.stop()}}),e,this)})));return function(){return e.apply(this,arguments)}}(),a.goNextLevel=function(){var e=r(o().mark((function e(){var t,i,s;return o().wrap((function(e){for(;;)switch(e.prev=e.next){case 0:if(!(!this.progressTracking||this.isMoving||this.isTransitioning||null!=(t=this.guideLogic)&&t.active)){e.next=2;break}return e.abrupt("return");case 2:if(!(this.currentLevel>=this.levels.length-1)){e.next=5;break}return null==(i=this.gameLogic)||i.setMessage("狼来了已经走到终章"),e.abrupt("return");case 5:if(!(this.limitLevelJumpByMaxCompleted&&this.currentLevel>=this.maxUnlockedLevel)){e.next=8;break}return null==(s=this.gameLogic)||s.setMessage("请先通关当前关卡，才能进入下一关"),e.abrupt("return");case 8:return e.next=10,this.transitionToLevel(this.currentLevel+1);case 10:case"end":return e.stop()}}),e,this)})));return function(){return e.apply(this,arguments)}}(),a.transitionToLevel=function(){var e=r(o().mark((function e(t){var i=this;return o().wrap((function(e){for(;;)switch(e.prev=e.next){case 0:if(!this.isMoving&&!this.isTransitioning){e.next=2;break}return e.abrupt("return");case 2:return this.isTransitioning=!0,this.sounds.play("transition",.65),this.closeModal(),this.closeGuide(!1),e.prev=6,e.next=9,B.run(r(o().mark((function e(){var s;return o().wrap((function(e){for(;;)switch(e.prev=e.next){case 0:return i.currentLevel=t,(s=i.progressTracking?i.levels[t]:i.playtestLevel)&&(i.state=w(s)),i.history=[],i.moves=0,i.buildGameScreen(),e.next=8,new Promise((function(e){return i.scheduleOnce(e)}));case 8:case"end":return e.stop()}}),e)}))));case 9:return e.prev=9,this.isTransitioning=!1,e.finish(9);case 12:this.maybeShowGuide();case 13:case"end":return e.stop()}}),e,this,[[6,,9,12]])})));return function(t){return e.apply(this,arguments)}}(),a.showResultModal=function(t,result){var i,s=this;this.closeModal();var n=this.views.show("UIResultModal",this.screenWidth,this.screenHeight),r=new A(n);n.addComponent(f),r.content.getChildByName("ModalShade").getComponent(d).setContentSize(this.screenWidth,this.screenHeight),r.hero.spriteFrame=this.assets.get(result==="win"?"heroWin":"heroLose"),new D(r,{onHome:function(){return s.goHome()},onReplay:function(){s.resetLevel()},onNext:function(){s.progressTracking?s.goNextLevel():(s.closeModal(),s.undoPlaytestMove())}}).bind(t||!this.progressTracking,result),this.progressTracking||(r.nextButton.getComponent(c).spriteFrame=this.assets.get("undoButton"))},a.closeModal=function(){this.views.close(_.Pop)},a.goHome=function(){this.isMoving||this.isTransitioning||(this.closeModal(),this.closeGuide(!1),this.progressTracking=!0,this.playtestLevel=null,this.currentLevel=this.resumeLevelIndex(),this.state=w(this.levels[this.currentLevel]),this.showStartScreen())},a.maybeShowGuide=function(){var e=this;if(this.progressTracking&&this.state&&this.board){var t=this.currentLevel+1,i=this.guides.find((function(e){return e.level===t}));if(i&&!this.seenGuideLevels.has(t)){var s=null;if("cell"===i.highlight.type){if(i.highlight.row>=this.state.rows||i.highlight.col>=this.state.cols)return}else if(!(s=this.board.resolveGuideTarget(i.highlight.name)))return;var n=this.views.getLayerRoot(_.Guide),r=this.views.show("UIGuide",this.screenWidth,this.screenHeight),o=new F(r);this.guideLogic=new q(o,this.sounds,this.store,this.seenGuideLevels,this.screenWidth,this.screenHeight,{onClosed:function(){return e.closeGuide(!1)}}),this.guideLogic.bind(i,this.state,this.board,n,s)||this.closeGuide(!1)}}},a.closeGuide=function(e){this.guideLogic&&(e&&this.guideLogic.active&&(this.seenGuideLevels.add(this.guideLogic.active.level),this.store.saveSeenGuideLevels(this.seenGuideLevels)),this.guideLogic=null),this.views.close(_.Guide)},a.updateUndoButton=function(){if(this.gameLogic){var e=!this.progressTracking&&!this.isMoving&&!this.isTransitioning&&this.history.length>0;this.gameLogic.updateUndoButton(e)}},a.undoPlaytestMove=function(){var e=r(o().mark((function e(){var t;return o().wrap((function(e){for(;;)switch(e.prev=e.next){case 0:if(!(this.progressTracking||this.isMoving||this.isTransitioning)&&this.board&&this.gameLogic){e.next=2;break}return e.abrupt("return");case 2:if(0!==this.history.length){e.next=4;break}return e.abrupt("return");case 4:if(t=this.history.pop()){e.next=7;break}return e.abrupt("return");case 7:return this.isMoving=!0,this.updateUndoButton(),e.next=11,this.board.animateRestore(t);case 11:this.sounds.play("undo",.75),this.state=b(t),this.gameLogic.updateHud(this.state,--this.moves),this.isMoving=!1,this.updateUndoButton();case 16:case"end":return e.stop()}}),e,this)})));return function(){return e.apply(this,arguments)}}(),a.showEditorScreen=function(){var e=this;if(!this.isMoving&&!this.isTransitioning){var t=this.showView("UIEditor"),i=new z(t),s={onHome:function(){return e.showStartScreen()},onPlay:function(t){e.playEditorLevel(t)},onRebuild:function(){return e.showEditorScreen()},scheduleOnce:function(t,i){return e.scheduleOnce(t,i)},isEditorActive:function(){return"UIEditor"===e.views.currentViewName}};this.editorLogic||(this.editorLogic=new V(this.assets,this.items,this.sounds,this.store,s),this.editorLogic.loadSavedLevel()),this.editorLogic.attach(i),this.editorLogic.bind(),this.board=this.editorLogic.board}},a.playEditorLevel=function(){var e=r(o().mark((function e(t){return o().wrap((function(e){for(;;)switch(e.prev=e.next){case 0:if(!this.isMoving&&!this.isTransitioning){e.next=2;break}return e.abrupt("return");case 2:return this.playtestLevel=t,this.progressTracking=!1,this.history=[],e.next=7,this.transitionToLevel(this.currentLevel);case 7:case"end":return e.stop()}}),e,this)})));return function(t){return e.apply(this,arguments)}}(),t}(m)).prototype,"viewLayer",[j],{configurable:!0,enumerable:!0,writable:!0,initializer:function(){return null}}),te=t($.prototype,"weatherLayer",[X],{configurable:!0,enumerable:!0,writable:!0,initializer:function(){return null}}),ie=t($.prototype,"popLayer",[K],{configurable:!0,enumerable:!0,writable:!0,initializer:function(){return null}}),se=t($.prototype,"guideLayer",[Q],{configurable:!0,enumerable:!0,writable:!0,initializer:function(){return null}}),ne=t($.prototype,"transitionCloud",[Y],{configurable:!0,enumerable:!0,writable:!0,initializer:function(){return null}}),re=t($.prototype,"limitLevelJumpByMaxCompleted",[le],{configurable:!0,enumerable:!0,writable:!0,initializer:function(){return!0}}),Z=$))||Z));a._RF.pop()}}}));
+System.register("chunks:///_virtual/GameApp.ts",["./rollupPluginModLoBabelHelpers.js","cc","./GameRules.ts","./GameDataRepository.ts","./AssetCatalog.ts","./SolarTermWeatherSystem.ts","./ProgressStore.ts","./UiFactory.ts","./SoundManager.ts","./LoadingTransition.ts","./UIButton.ts","./BoardItemFactory.ts","./MainScreenUI.ts","./MainScreenLogic.ts","./GameScreenUI.ts","./GameScreenLogic.ts","./EditorScreenUI.ts","./EditorScreenLogic.ts","./ResultModalUI.ts","./ResultModalLogic.ts","./GuideScreenUI.ts","./GuideScreenLogic.ts","./UiLayerLevel.ts","./ViewManager.ts"],(function(e){var t,i,s,n,r,o,a,h,u,l,c,d,g,p,v,L,f,m,y,w,b,S,x,M,k,C,T,G,I,U,B,H,P,R,E,N,W,z,V,A,D,F,q,_,O;return{setters:[function(e){t=e.applyDecoratedDescriptor,i=e.inheritsLoose,s=e.initializerDefineProperty,n=e.assertThisInitialized,r=e.asyncToGenerator,o=e.regeneratorRuntime},function(e){a=e.cclegacy,h=e._decorator,u=e.Node,l=e.view,c=e.Sprite,d=e.UITransform,g=e.screen,p=e.ResolutionPolicy,v=e.Canvas,L=e.Color,f=e.BlockInputEvents,m=e.Component,y=e.profiler},function(e){w=e.createInitialState,b=e.cloneGameState,S=e.resolveTurn},function(e){x=e.GameDataRepository},function(e){M=e.AssetCatalog},function(e){k=e.SolarTermWeatherSystem},function(e){C=e.ProgressStore},function(e){T=e.createPanel,G=e.createLabel,I=e.createUiNode},function(e){U=e.SoundManager},function(e){B=e.LoadingTransition},function(e){H=e.UIButton},function(e){P=e.BoardItemFactory},function(e){R=e.MainScreenUI},function(e){E=e.MainScreenLogic},function(e){N=e.GameScreenUI},function(e){W=e.GameScreenLogic},function(e){z=e.EditorScreenUI},function(e){V=e.EditorScreenLogic},function(e){A=e.ResultModalUI},function(e){D=e.ResultModalLogic},function(e){F=e.GuideScreenUI},function(e){q=e.GuideScreenLogic},function(e){_=e.UiLayerLevel},function(e){O=e.ViewManager}],execute:function(){var J,j,X,K,Q,Y,Z,$,ee,te,ie,se,ne,re;a._RF.push({},"20ac2h02kBJSKnSjl3oEA/T","GameApp",void 0);var oe=1080,ae=1920,he=Math.min(oe/430,2.526315789473684),ue=h.ccclass,le=h.property;e("GameApp",(J=ue("GameApp"),j=le(u),X=le(u),K=le(u),Q=le(u),Y=le(u),J((ee=t(($=function(e){function t(){for(var t,i=arguments.length,r=new Array(i),o=0;o<i;o++)r[o]=arguments[o];return t=e.call.apply(e,[this].concat(r))||this,s(t,"viewLayer",ee,n(t)),s(t,"weatherLayer",te,n(t)),s(t,"popLayer",ie,n(t)),s(t,"guideLayer",se,n(t)),s(t,"transitionCloud",ne,n(t)),s(t,"limitLevelJumpByMaxCompleted",re,n(t)),t.assets=new M,t.repository=new x,t.store=new C,t.items=new P(t.assets),t.views=void 0,t.sounds=void 0,t.screenWidth=430,t.screenHeight=760,t.levels=[],t.guides=[],t.currentLevel=0,t.maxUnlockedLevel=0,t.maxCompletedLevels=0,t.seenGuideLevels=new Set,t.state=null,t.playtestLevel=null,t.progressTracking=!0,t.isMoving=!1,t.isTransitioning=!1,t.history=[],t.moves=0,t.gameLogic=null,t.editorLogic=null,t.guideLogic=null,t.mainLogic=null,t.board=null,t.weatherSystem=null,t}i(t,e);var a=t.prototype;return a.start=function(){this.boot()},a.onDestroy=function(){l.off("canvas-resize",this.handleCanvasResize,this),H.setClickSoundPlayer(null),B.dispose(this.transitionCloud)},a.boot=function(){var e=r(o().mark((function e(){var t,i,s,n,r=this;return o().wrap((function(e){for(;;)switch(e.prev=e.next){case 0:return y.hideStats(),e.prev=1,this.updateViewportMetrics(),this.ensureLayerNodes(),this.configureLayerNodes(),this.views=new O(((t={})[_.View]=this.requireLayer(this.viewLayer,"View"),t[_.Pop]=this.requireLayer(this.popLayer,"Pop"),t[_.Guide]=this.requireLayer(this.guideLayer,"Guide"),t)),this.views.prepareMainScreen(this.screenWidth,this.screenHeight),this.sounds=new U(this.node),H.setClickSoundPlayer((function(e){return r.sounds.play("click",e)})),this.transitionCloud&&B.configure(this.transitionCloud,this.node,1296),l.on("canvas-resize",this.handleCanvasResize,this),e.next=13,this.views.load();case 13:return e.next=15,Promise.all([this.repository.loadLevels(),this.repository.loadGuides(),this.assets.load(),this.items.load(),this.sounds.load()]).then((function(e){return[e[0],e[1]]}));case 15:if(i=e.sent,s=i[0],n=i[1],this.levels=s,this.guides=n,0!==this.levels.length){e.next=22;break}throw new Error("No playable levels found");case 22:this.maxCompletedLevels=Math.min(this.store.loadMaxCompletedLevels(),this.levels.length),this.maxUnlockedLevel=Math.min(this.maxCompletedLevels,this.levels.length-1),this.currentLevel=this.resumeLevelIndex(),this.weatherSystem.applyLevel(this.currentLevel+1),this.seenGuideLevels=this.store.loadSeenGuideLevels(),this.state=w(this.levels[this.currentLevel]),this.showStartScreen(),this.sounds.playMusic(),e.next=35;break;case 31:e.prev=31,e.t0=e.catch(1),console.error("[GameApp] boot failed",e.t0),this.showBootError(e.t0 instanceof Error?e.t0.message:String(e.t0));case 35:case"end":return e.stop()}}),e,this,[[1,31]])})));return function(){return e.apply(this,arguments)}}(),a.requireLayer=function(e,t){if(!e)throw new Error("Main scene is missing layer node: "+t);return e},a.ensureLayerNodes=function(){var e,t,i,s=this,n=this.node,r=null!=(e=this.transitionCloud)?e:n.getChildByName("TransitionCloud"),o=function(e,t){if(null!=e&&e.isValid)return e;var i=n.getChildByName(t);if(i)return i;var o=I(n,t,s.screenWidth,s.screenHeight);return r&&o.setSiblingIndex(r.getSiblingIndex()),o};this.viewLayer=o(this.viewLayer,"View"),this.weatherLayer=o(this.weatherLayer,"WeatherSystem"),this.popLayer=o(this.popLayer,"Pop"),this.guideLayer=o(this.guideLayer,"Guide"),this.viewLayer.setSiblingIndex(Math.max(0,(null!=(t=null==r?void 0:r.getSiblingIndex())?t:n.children.length)-4)),this.weatherLayer.setSiblingIndex(this.viewLayer.getSiblingIndex()),this.popLayer.setSiblingIndex(this.viewLayer.getSiblingIndex()+1),this.guideLayer.setSiblingIndex(this.popLayer.getSiblingIndex()+1),r&&r.setSiblingIndex(this.guideLayer.getSiblingIndex()+1),this.weatherSystem=null!=(i=this.weatherLayer.getComponent(k))?i:this.weatherLayer.addComponent(k)},a.configureLayerNodes=function(){var e,t=this.node.getChildByName("Background"),i=null==t||null==(e=t.getComponent(c))||null==(e=e.spriteFrame)?void 0:e.originalSize;if(t&&i){var s=Math.max(this.screenWidth/i.width,this.screenHeight/i.height)*he;t.getComponent(d).setContentSize(i),t.setScale(s,s,1)}for(var n=0,r=[this.viewLayer,this.weatherLayer,this.popLayer,this.guideLayer];n<r.length;n++){var o,a=r[n];if(null!=a&&a.isValid)(null!=(o=a.getComponent(d))?o:a.addComponent(d)).setContentSize(this.screenWidth,this.screenHeight),a.setScale(he,he,1),a.setPosition(0,0,0)}},a.updateViewportMetrics=function(){var e=g.windowSize,t=e.height/e.width>=1.7777777777777777?p.FIXED_WIDTH:p.FIXED_HEIGHT;l.setDesignResolutionSize(oe,ae,t),this.node.getComponent(v).alignCanvasWithScreen=!0;var i=l.getVisibleSize();this.screenWidth=i.width/he,this.screenHeight=i.height/he},a.handleCanvasResize=function(){var e,t,i,s,n,r=this.views.currentViewName;this.updateViewportMetrics(),this.configureLayerNodes(),null==(e=this.weatherSystem)||e.applyLevel(this.currentLevel+1),"UIGame"===r&&null!=(t=this.guideLogic)&&t.active&&(this.closeGuide(!1),this.maybeShowGuide());var o=null==(i=this.popLayer)?void 0:i.getChildByName("UIResultModal");null==o||null==(s=o.getComponent(d))||s.setContentSize(this.screenWidth,this.screenHeight);var a=null==o?void 0:o.getChildByPath("PrefabContent/ModalShade");null==a||null==(n=a.getComponent(d))||n.setContentSize(this.screenWidth,this.screenHeight)},a.showBootError=function(e){var t;this.views||(this.ensureLayerNodes(),this.configureLayerNodes(),this.views=new O(((t={})[_.View]=this.requireLayer(this.viewLayer,"View"),t[_.Pop]=this.requireLayer(this.popLayer,"Pop"),t[_.Guide]=this.requireLayer(this.guideLayer,"Guide"),t)));for(var i=this.views.getLayerRoot(_.View),s=0,n=[].concat(i.children);s<n.length;s++){var r=n[s];this.views.isPersistent(r)?r.active=!1:r.destroy()}T(i,"BootErrorBackground",this.screenWidth,this.screenHeight,0,0,{fill:new L(60,86,53)}),G(i,"BootError","游戏资源加载失败\n"+e,this.screenWidth-40,220,20,new L(255,246,216))},a.showView=function(e){return this.disposeGameScreen(),this.views.show(e,this.screenWidth,this.screenHeight)},a.disposeGameScreen=function(){var e;null==(e=this.gameLogic)||e.dispose(),this.board=null,this.gameLogic=null},a.showStartScreen=function(){var e=this;this.progressTracking=!0,this.playtestLevel=null,this.history=[],this.disposeGameScreen();var t=this.views.show("UIMain",this.screenWidth,this.screenHeight);if(!this.mainLogic){var i=new R(t);this.mainLogic=new E(i,{onStart:function(){e.startMainGame()},onOpenEditor:function(){e.showEditorScreen()}})}this.mainLogic.bind(this.maxCompletedLevels,this.levels.length,this.sounds)},a.startMainGame=function(){var e=r(o().mark((function e(){return o().wrap((function(e){for(;;)switch(e.prev=e.next){case 0:if(!this.isTransitioning&&0!==this.levels.length){e.next=2;break}return e.abrupt("return");case 2:return this.progressTracking=!0,this.playtestLevel=null,this.currentLevel=this.resumeLevelIndex(),e.next=7,this.transitionToLevel(this.currentLevel);case 7:case"end":return e.stop()}}),e,this)})));return function(){return e.apply(this,arguments)}}(),a.resumeLevelIndex=function(){return Math.min(this.maxCompletedLevels,Math.max(0,this.levels.length-1))},a.buildGameScreen=function(){var e,t,i=this;if(this.state){var s=this.showView("UIGame"),n=new N(s);this.gameLogic=new W(n,this.assets,this.items,{onHome:function(){return i.goHome()},onReplay:function(){i.resetLevel()},onPrevious:function(){i.goPreviousLevel()},onNext:function(){i.goNextLevel()},onUndo:function(){i.undoPlaytestMove()},onSwipe:function(e){i.move(e)}}),this.gameLogic.bind({progressTracking:this.progressTracking,levelNumberText:this.progressTracking?"第 "+(this.currentLevel+1)+" 关":"关卡试玩",levelTitle:null!=(e=this.state.level.title)?e:"自定义关卡",state:this.state,sounds:this.sounds,moves:this.moves}),this.board=this.gameLogic.board,null==(t=this.weatherSystem)||t.applyLevel(this.currentLevel+1),this.updateUndoButton()}},a.move=function(){var e=r(o().mark((function e(t){var i,s,n,r,a,h,u,l,c,d=this;return o().wrap((function(e){for(;;)switch(e.prev=e.next){case 0:if(this.state&&this.board&&this.gameLogic&&"playing"===this.state.status){e.next=2;break}return e.abrupt("return");case 2:if(!(this.isMoving||this.isTransitioning||null!=(i=this.guideLogic)&&i.active)){e.next=4;break}return e.abrupt("return");case 4:if(s=S(this.state,t),n=s.events,r=n.escaped,a=n.attacks,h=n.trappedSheep,u=n.trappedWolves,(l=s.movements.some((function(e){var t=e.from,i=e.to;return t.row!==i.row||t.col!==i.col})))||a.length||r.length||h.length||u.length){e.next=10;break}return this.sounds.play("click",.26),e.abrupt("return");case 10:return this.progressTracking||this.history.push(b(this.state)),this.isMoving=!0,this.updateUndoButton(),l&&this.sounds.play("slide",.66),e.next=16,this.board.animateTurn(s,(function(){r.length&&d.sounds.play("escape",.72),(h.length||u.length)&&d.sounds.play("trap",.66),h.length&&d.sounds.play("death",.52),a.length&&(d.sounds.play("wolf",.56),d.scheduleOnce((function(){return d.sounds.play("eat",.72)}),.2))}));case 16:this.state=s.state,this.gameLogic.updateHud(this.state,++this.moves),this.isMoving=!1,"win"===this.state.status?(this.sounds.play("win",.9),this.progressTracking&&this.recordCompletedLevel(),c=this.progressTracking&&this.currentLevel>=this.levels.length-1,this.showResultModal(this.progressTracking&&!c,"win")):"lose"===this.state.status&&(this.sounds.play("lose",.9),this.showResultModal(!1,h.length&&!a.length?"trap":"wolf")),this.updateUndoButton();case 21:case"end":return e.stop()}}),e,this)})));return function(t){return e.apply(this,arguments)}}(),a.recordCompletedLevel=function(){var e=Math.min(this.currentLevel+1,this.levels.length);e<=this.maxCompletedLevels||(this.maxCompletedLevels=e,this.maxUnlockedLevel=Math.min(e,this.levels.length-1),this.store.saveMaxCompletedLevels(this.maxCompletedLevels))},a.resetLevel=function(){var e=r(o().mark((function e(){return o().wrap((function(e){for(;;)switch(e.prev=e.next){case 0:if(!this.isMoving&&!this.isTransitioning){e.next=2;break}return e.abrupt("return");case 2:if(this.progressTracking?this.levels[this.currentLevel]:this.playtestLevel){e.next=5;break}return e.abrupt("return");case 5:return e.next=7,this.transitionToLevel(this.currentLevel);case 7:case"end":return e.stop()}}),e,this)})));return function(){return e.apply(this,arguments)}}(),a.goPreviousLevel=function(){var e=r(o().mark((function e(){var t,i;return o().wrap((function(e){for(;;)switch(e.prev=e.next){case 0:if(!(!this.progressTracking||this.isMoving||this.isTransitioning||null!=(t=this.guideLogic)&&t.active)){e.next=2;break}return e.abrupt("return");case 2:if(!(this.currentLevel<=0)){e.next=5;break}return null==(i=this.gameLogic)||i.setMessage("已经是第一关"),e.abrupt("return");case 5:return e.next=7,this.transitionToLevel(this.currentLevel-1);case 7:case"end":return e.stop()}}),e,this)})));return function(){return e.apply(this,arguments)}}(),a.goNextLevel=function(){var e=r(o().mark((function e(){var t,i,s;return o().wrap((function(e){for(;;)switch(e.prev=e.next){case 0:if(!(!this.progressTracking||this.isMoving||this.isTransitioning||null!=(t=this.guideLogic)&&t.active)){e.next=2;break}return e.abrupt("return");case 2:if(!(this.currentLevel>=this.levels.length-1)){e.next=5;break}return null==(i=this.gameLogic)||i.setMessage("狼来了已经走到终章"),e.abrupt("return");case 5:if(!(this.limitLevelJumpByMaxCompleted&&this.currentLevel>=this.maxUnlockedLevel)){e.next=8;break}return null==(s=this.gameLogic)||s.setMessage("请先通关当前关卡，才能进入下一关"),e.abrupt("return");case 8:return e.next=10,this.transitionToLevel(this.currentLevel+1);case 10:case"end":return e.stop()}}),e,this)})));return function(){return e.apply(this,arguments)}}(),a.transitionToLevel=function(){var e=r(o().mark((function e(t){var i=this;return o().wrap((function(e){for(;;)switch(e.prev=e.next){case 0:if(!this.isMoving&&!this.isTransitioning){e.next=2;break}return e.abrupt("return");case 2:return this.isTransitioning=!0,this.sounds.play("transition",.65),this.closeModal(),this.closeGuide(!1),e.prev=6,e.next=9,B.run(r(o().mark((function e(){var s;return o().wrap((function(e){for(;;)switch(e.prev=e.next){case 0:return i.currentLevel=t,(s=i.progressTracking?i.levels[t]:i.playtestLevel)&&(i.state=w(s)),i.history=[],i.moves=0,i.buildGameScreen(),e.next=8,new Promise((function(e){return i.scheduleOnce(e)}));case 8:case"end":return e.stop()}}),e)}))));case 9:return e.prev=9,this.isTransitioning=!1,e.finish(9);case 12:this.maybeShowGuide();case 13:case"end":return e.stop()}}),e,this,[[6,,9,12]])})));return function(t){return e.apply(this,arguments)}}(),a.showResultModal=function(t,result){var i,s=this;this.closeModal();var n=this.views.show("UIResultModal",this.screenWidth,this.screenHeight),r=new A(n);n.addComponent(f),r.content.getChildByName("ModalShade").getComponent(d).setContentSize(this.screenWidth,this.screenHeight),r.hero.spriteFrame=this.assets.get(result==="win"?"heroWin":"heroLose"),new D(r,{onHome:function(){return s.goHome()},onReplay:function(){s.resetLevel()},onNext:function(){s.progressTracking?s.goNextLevel():(s.closeModal(),s.undoPlaytestMove())}}).bind(t||!this.progressTracking,result),this.progressTracking||(r.nextButton.getComponent(c).spriteFrame=this.assets.get("undoButton"))},a.closeModal=function(){this.views.close(_.Pop)},a.goHome=function(){this.isMoving||this.isTransitioning||(this.closeModal(),this.closeGuide(!1),this.progressTracking=!0,this.playtestLevel=null,this.currentLevel=this.resumeLevelIndex(),this.state=w(this.levels[this.currentLevel]),this.showStartScreen())},a.maybeShowGuide=function(){var e=this;if(this.progressTracking&&this.state&&this.board){var t=this.currentLevel+1,i=this.guides.find((function(e){return e.level===t}));if(i&&!this.seenGuideLevels.has(t)){var s=null;if("cell"===i.highlight.type){if(i.highlight.row>=this.state.rows||i.highlight.col>=this.state.cols)return}else if(!(s=this.board.resolveGuideTarget(i.highlight.name)))return;var n=this.views.getLayerRoot(_.Guide),r=this.views.show("UIGuide",this.screenWidth,this.screenHeight),o=new F(r);this.guideLogic=new q(o,this.sounds,this.store,this.seenGuideLevels,this.screenWidth,this.screenHeight,{onClosed:function(){return e.closeGuide(!1)}}),this.guideLogic.bind(i,this.state,this.board,n,s)||this.closeGuide(!1)}}},a.closeGuide=function(e){this.guideLogic&&(e&&this.guideLogic.active&&(this.seenGuideLevels.add(this.guideLogic.active.level),this.store.saveSeenGuideLevels(this.seenGuideLevels)),this.guideLogic=null),this.views.close(_.Guide)},a.updateUndoButton=function(){if(this.gameLogic){var e=!this.progressTracking&&!this.isMoving&&!this.isTransitioning&&this.history.length>0;this.gameLogic.updateUndoButton(e)}},a.undoPlaytestMove=function(){var e=r(o().mark((function e(){var t;return o().wrap((function(e){for(;;)switch(e.prev=e.next){case 0:if(!(this.progressTracking||this.isMoving||this.isTransitioning)&&this.board&&this.gameLogic){e.next=2;break}return e.abrupt("return");case 2:if(0!==this.history.length){e.next=4;break}return e.abrupt("return");case 4:if(t=this.history.pop()){e.next=7;break}return e.abrupt("return");case 7:return this.isMoving=!0,this.updateUndoButton(),e.next=11,this.board.animateRestore(t);case 11:this.sounds.play("undo",.75),this.state=b(t),this.gameLogic.updateHud(this.state,--this.moves),this.isMoving=!1,this.updateUndoButton();case 16:case"end":return e.stop()}}),e,this)})));return function(){return e.apply(this,arguments)}}(),a.showEditorScreen=function(){var e=this;if(!this.isMoving&&!this.isTransitioning){var t=this.showView("UIEditor"),i=new z(t),s={onHome:function(){return e.showStartScreen()},onPlay:function(t){e.playEditorLevel(t)},onRebuild:function(){return e.showEditorScreen()},scheduleOnce:function(t,i){return e.scheduleOnce(t,i)},isEditorActive:function(){return"UIEditor"===e.views.currentViewName}};this.editorLogic||(this.editorLogic=new V(this.assets,this.items,this.sounds,this.store,s),this.editorLogic.loadSavedLevel()),this.editorLogic.attach(i),this.editorLogic.bind(),this.board=this.editorLogic.board}},a.playEditorLevel=function(){var e=r(o().mark((function e(t){return o().wrap((function(e){for(;;)switch(e.prev=e.next){case 0:if(!this.isMoving&&!this.isTransitioning){e.next=2;break}return e.abrupt("return");case 2:return this.playtestLevel=t,this.progressTracking=!1,this.history=[],e.next=7,this.transitionToLevel(this.currentLevel);case 7:case"end":return e.stop()}}),e,this)})));return function(t){return e.apply(this,arguments)}}(),t}(m)).prototype,"viewLayer",[j],{configurable:!0,enumerable:!0,writable:!0,initializer:function(){return null}}),te=t($.prototype,"weatherLayer",[X],{configurable:!0,enumerable:!0,writable:!0,initializer:function(){return null}}),ie=t($.prototype,"popLayer",[K],{configurable:!0,enumerable:!0,writable:!0,initializer:function(){return null}}),se=t($.prototype,"guideLayer",[Q],{configurable:!0,enumerable:!0,writable:!0,initializer:function(){return null}}),ne=t($.prototype,"transitionCloud",[Y],{configurable:!0,enumerable:!0,writable:!0,initializer:function(){return null}}),re=t($.prototype,"limitLevelJumpByMaxCompleted",[le],{configurable:!0,enumerable:!0,writable:!0,initializer:function(){return!0}}),Z=$))||Z));a._RF.pop()}}}));
 
 System.register("chunks:///_virtual/GameDataRepository.ts",["./rollupPluginModLoBabelHelpers.js","cc","./LevelEditorRules.ts"],(function(e){var t,r,n,i,u,o;return{setters:[function(e){t=e.asyncToGenerator,r=e.regeneratorRuntime},function(e){n=e.cclegacy,i=e.resources,u=e.JsonAsset},function(e){o=e.normalizeLevels}],execute:function(){function l(e){return new Promise((function(t,r){i.load(e,u,(function(n,i){!n&&i?t(i.json):r(null!=n?n:new Error("Missing JSON resource: "+e))}))}))}function a(e){var t=e&&"object"==typeof e?e:null,r=null==t?void 0:t.guides;return Array.isArray(r)?r.flatMap((function(e){var t,r,n,i,u;if(!e||"object"!=typeof e)return[];var o=e,l=Math.floor(Number(o.level)),a=Array.isArray(o.lines)?o.lines.map((function(e){return String(null!=e?e:"").trim()})).filter(Boolean):[];if(!Number.isFinite(l)||l<1||0===a.length)return[];if("minimap"===String(null!=(t=null!=(r=null==(n=o.highlight)?void 0:n.target)?r:o.target)?t:"").trim())return[{level:l,lines:a,highlight:{type:"target",name:"minimap"}}];var s=Math.floor(Number(null==(i=o.highlight)?void 0:i.row)),c=Math.floor(Number(null==(u=o.highlight)?void 0:u.col));return!Number.isFinite(s)||!Number.isFinite(c)||s<0||c<0?[]:[{level:l,lines:a,highlight:{type:"cell",row:s,col:c}}]})):[]}n._RF.push({},"c032elnExlJ/54zU0i1CFLc","GameDataRepository",void 0);e("GameDataRepository",function(){function e(){}var n=e.prototype;return n.loadLevels=function(){var e=t(r().mark((function e(){return r().wrap((function(e){for(;;)switch(e.prev=e.next){case 0:return e.t0=o,e.next=3,l("data/levels");case 3:return e.t1=e.sent,e.abrupt("return",(0,e.t0)(e.t1));case 5:case"end":return e.stop()}}),e)})));return function(){return e.apply(this,arguments)}}(),n.loadGuides=function(){var e=t(r().mark((function e(){return r().wrap((function(e){for(;;)switch(e.prev=e.next){case 0:return e.t0=a,e.next=3,l("data/guides");case 3:return e.t1=e.sent,e.abrupt("return",(0,e.t0)(e.t1));case 5:case"end":return e.stop()}}),e)})));return function(){return e.apply(this,arguments)}}(),e}());n._RF.pop()}}}));
 
@@ -694,8 +694,443 @@ System.register("chunks:///_virtual/ResultModalUI.ts",["cc","./UiBinding.ts"],(f
 
 System.register("chunks:///_virtual/SlideMinimapView.ts",["./rollupPluginModLoBabelHelpers.js","cc","./UiFactory.ts","./ViewportRules.ts"],(function(t){var o,e,n,i,r,s,a,c,h,l;return{setters:[function(t){o=t.createClass},function(t){e=t.cclegacy,n=t.Color,i=t.UITransform,r=t.Node,s=t.Graphics,a=t.Vec3},function(t){c=t.createUiNode},function(t){h=t.VIEWPORT_SIZE,l=t.clampViewport}],execute:function(){e._RF.push({},"15fba1TpnFC1KIN59yVqWJa","SlideMinimapView",void 0);var p={sheep:new n(255,255,255,255),wolf:new n(150,150,150,255),trap:new n(224,57,50,255),obstacle:new n(125,82,42,255),box:new n(190,128,58,255),village:new n(255,222,78,255)};t("SlideMinimapView",function(){function t(t,o,e,n){this.graphics=void 0,this.node=t,this.state=o,this.origin=e,this.onViewportChange=n,this.graphics=t.addComponent(s),this.bindInput(),this.draw()}var e=t.prototype;return e.update=function(t,o){this.state=t,this.origin=o,this.draw()},t.create=function(o,e,n,r){var s=104;return new t(c(o,"SlideMinimap",s,s,o.getComponent(i).width/2-52-10,o.getComponent(i).height/2-52-10),e,n,r)},e.draw=function(){var t=this,o=this.node.getComponent(i).width,e=this.node.getComponent(i).height,r=o-12,s=e-12,a=r/this.state.cols,c=s/this.state.rows,l=-o/2+6,u=-e/2+6,w=this.graphics;w.clear(),w.fillColor=new n(42,65,38,235),w.roundRect(-o/2,-e/2,o,e,6),w.fill(),w.fillColor=new n(112,157,79,255),w.rect(l,u,r,s),w.fill();var f=function(o,e,n,i){void 0===i&&(i=1),w.fillColor=n;var r=Math.max(2,Math.min(5,Math.min(a,c)*i));w.rect(l+e*a,u+(t.state.rows-o-1)*c,r,r),w.fill()};this.state.obstacles.forEach((function(t){return f(t.row,t.col,p.obstacle,1.4)})),this.state.boxes.forEach((function(t){return f(t.row,t.col,p.box,1.4)})),this.state.traps.forEach((function(t){return f(t.row,t.col,p.trap,1.4)})),this.state.villages.forEach((function(t){return f(t.row,t.col,p.village,1.4)})),this.state.wolves.forEach((function(t){return f(t.row,t.col,p.wolf,1.5)})),this.state.sheep.forEach((function(t){return f(t.row,t.col,p.sheep,1.7)}));var d=Math.min(h,this.state.cols),g=Math.min(h,this.state.rows);w.lineWidth=2,w.strokeColor=new n(255,244,156,255),w.rect(l+this.origin.col*a,u+(this.state.rows-this.origin.row-g)*c,d*a,g*c),w.stroke()},e.bindInput=function(){var t=this,o=function(o){o.propagationStopped=!0;var e=t.node.getComponent(i).convertToNodeSpaceAR(new a(o.getUILocation().x,o.getUILocation().y)),n=t.node.getComponent(i).width-12,r=t.node.getComponent(i).height-12,s=Math.floor((e.x+n/2)/n*t.state.cols-h/2),c=(e.y+r/2)/r*t.state.rows,p=Math.floor(t.state.rows-c-h/2);t.origin=l({row:p,col:s},t.state.rows,t.state.cols),t.draw(),t.onViewportChange(t.origin)};this.node.on(r.EventType.TOUCH_START,o),this.node.on(r.EventType.TOUCH_MOVE,o),this.node.on(r.EventType.TOUCH_END,(function(t){t.propagationStopped=!0}))},o(t,[{key:"root",get:function(){return this.node}}]),t}());e._RF.pop()}}}));
 
-System.register("chunks:///_virtual/SolarTermWeatherSystem.ts",["./rollupPluginModLoBabelHelpers.js","cc"],(function(e){var t,i,n,a,r,o,s,l,h,c,u,d,p,w,m,y,C,f,g;return{setters:[function(e){t=e.applyDecoratedDescriptor,i=e.inheritsLoose,n=e.initializerDefineProperty,a=e.assertThisInitialized,r=e.createForOfIteratorHelperLoose},function(e){o=e.cclegacy,s=e._decorator,l=e.Color,h=e.Layers,c=e.UITransform,u=e.Node,d=e.resources,p=e.SpriteFrame,w=e.UIOpacity,m=e.Graphics,y=e.Vec3,C=e.Sprite,f=e.tween,g=e.Component}],execute:function(){var v,z,L,S;o._RF.push({},"f5be6GOAQ1MjaAyDf5kBHTG","SolarTermWeatherSystem",void 0);var O=s.ccclass,T=s.property,k=new l(136,216,100,52),M=new l(66,176,68,50),x=new l(222,178,62,58),F=new l(218,238,250,82),P=[{term:1,key:"lichun",season:"spring",weather:"cloudy",tint:k,haze:new l(190,238,168,34),particleColor:new l(255,232,188,150),cloudOpacity:135,particleCount:18,wind:10,speed:18},{term:2,key:"yushui",season:"spring",weather:"rain",tint:new l(116,196,112,56),haze:new l(162,216,188,62),particleColor:new l(116,184,210,140),cloudOpacity:185,particleCount:34,wind:8,speed:210},{term:3,key:"jingzhe",season:"spring",weather:"storm",tint:new l(88,156,108,72),haze:new l(74,112,108,84),particleColor:new l(105,174,210,170),cloudOpacity:215,particleCount:48,wind:28,speed:270},{term:4,key:"chunfen",season:"spring",weather:"sunny",tint:new l(150,224,94,44),haze:new l(255,238,158,32),particleColor:new l(255,218,160,130),cloudOpacity:80,particleCount:16,wind:14,speed:24},{term:5,key:"qingming",season:"spring",weather:"mist",tint:new l(142,204,128,56),haze:new l(210,232,204,92),particleColor:new l(224,238,224,112),cloudOpacity:165,particleCount:24,wind:7,speed:30},{term:6,key:"guyu",season:"spring",weather:"rain",tint:new l(120,206,104,58),haze:new l(166,222,174,66),particleColor:new l(106,186,214,148),cloudOpacity:190,particleCount:40,wind:12,speed:225},{term:7,key:"lixia",season:"summer",weather:"sunny",tint:M,haze:new l(255,230,120,34),particleColor:new l(255,206,84,136),cloudOpacity:70,particleCount:12,wind:10,speed:18},{term:8,key:"xiaoman",season:"summer",weather:"cloudy",tint:new l(74,180,72,54),haze:new l(188,226,154,46),particleColor:new l(255,220,98,140),cloudOpacity:145,particleCount:18,wind:12,speed:22},{term:9,key:"mangzhong",season:"summer",weather:"rain",tint:new l(64,178,72,60),haze:new l(132,208,162,68),particleColor:new l(90,174,212,150),cloudOpacity:200,particleCount:42,wind:15,speed:235},{term:10,key:"xiazhi",season:"summer",weather:"sunny",tint:new l(70,184,52,46),haze:new l(255,218,92,48),particleColor:new l(255,214,92,156),cloudOpacity:62,particleCount:14,wind:8,speed:20},{term:11,key:"xiaoshu",season:"summer",weather:"mist",tint:new l(88,176,54,52),haze:new l(246,218,112,74),particleColor:new l(255,228,142,118),cloudOpacity:95,particleCount:18,wind:6,speed:26},{term:12,key:"dashu",season:"summer",weather:"storm",tint:new l(62,148,72,76),haze:new l(70,104,104,84),particleColor:new l(88,164,214,180),cloudOpacity:225,particleCount:54,wind:34,speed:300},{term:13,key:"liqiu",season:"autumn",weather:"leaf",tint:x,haze:new l(244,206,104,42),particleColor:new l(238,154,42,184),cloudOpacity:90,particleCount:26,wind:26,speed:42},{term:14,key:"chushu",season:"autumn",weather:"sunny",tint:new l(226,184,70,52),haze:new l(255,224,128,44),particleColor:new l(242,170,52,158),cloudOpacity:75,particleCount:16,wind:18,speed:28},{term:15,key:"bailu",season:"autumn",weather:"mist",tint:new l(214,180,92,58),haze:new l(232,226,196,96),particleColor:new l(238,234,210,120),cloudOpacity:145,particleCount:28,wind:8,speed:26},{term:16,key:"qiufen",season:"autumn",weather:"leaf",tint:new l(224,174,66,62),haze:new l(244,202,104,46),particleColor:new l(226,132,34,190),cloudOpacity:110,particleCount:34,wind:30,speed:48},{term:17,key:"hanlu",season:"autumn",weather:"mist",tint:new l(198,164,96,70),haze:new l(210,218,202,110),particleColor:new l(232,234,216,128),cloudOpacity:170,particleCount:30,wind:10,speed:28},{term:18,key:"shuangjiang",season:"autumn",weather:"frost",tint:new l(196,178,128,74),haze:new l(226,232,218,112),particleColor:new l(236,248,248,150),cloudOpacity:150,particleCount:24,wind:8,speed:24},{term:19,key:"lidong",season:"winter",weather:"frost",tint:F,haze:new l(222,238,248,112),particleColor:new l(240,250,255,155),cloudOpacity:150,particleCount:24,wind:12,speed:28},{term:20,key:"xiaoxue",season:"winter",weather:"snow",tint:new l(220,238,250,92),haze:new l(228,242,250,120),particleColor:new l(250,255,255,190),cloudOpacity:175,particleCount:36,wind:14,speed:46},{term:21,key:"daxue",season:"winter",weather:"heavySnow",tint:new l(230,244,255,108),haze:new l(236,246,255,132),particleColor:new l(255,255,255,218),cloudOpacity:205,particleCount:58,wind:22,speed:58},{term:22,key:"dongzhi",season:"winter",weather:"snow",tint:new l(212,232,250,90),haze:new l(224,238,250,112),particleColor:new l(250,255,255,190),cloudOpacity:135,particleCount:30,wind:10,speed:40},{term:23,key:"xiaohan",season:"winter",weather:"mist",tint:new l(202,226,246,96),haze:new l(216,234,248,132),particleColor:new l(242,250,255,144),cloudOpacity:180,particleCount:34,wind:12,speed:30},{term:24,key:"dahan",season:"winter",weather:"heavySnow",tint:new l(226,242,255,116),haze:new l(236,246,255,146),particleColor:new l(255,255,255,228),cloudOpacity:220,particleCount:64,wind:24,speed:64}];e("SolarTermWeatherSystem",O("SolarTermWeatherSystem")((L=t((z=function(e){function t(){for(var t,i=arguments.length,r=new Array(i),o=0;o<i;o++)r[o]=arguments[o];return t=e.call.apply(e,[this].concat(r))||this,n(t,"defaultSolarTerm",L,a(t)),n(t,"cycleTermsInPreview",S,a(t)),t.tintLayer=null,t.hazeLayer=null,t.cloudLayer=null,t.particleLayer=null,t.lightningLayer=null,t.cloudFrame=null,t.cloudOrigins=[],t.particles=[],t.activeConfig=P[0],t.previewTerm=0,t.elapsed=0,t}i(t,e);var o=t.prototype;return o.start=function(){this.ensureRootSize(),this.ensureLayers(),this.loadCloudFrame(),this.applySolarTerm(this.defaultSolarTerm)},o.update=function(e){if(this.elapsed+=e,this.cycleTermsInPreview){var t=Math.floor(this.elapsed/4)%P.length+1;t!==this.previewTerm&&(this.previewTerm=t,this.applySolarTerm(t))}this.animateClouds(),this.animateParticles(e),this.animateLightning()},o.applySolarTerm=function(e){var t=this.normalizeTerm(e);this.activeConfig=P[t-1],this.ensureRootSize(),this.ensureLayers(),this.drawTint(),this.buildClouds(),this.buildParticles()},o.applyLevel=function(e){this.applySolarTerm((Math.max(1,Math.floor(e))-1)%P.length+1)},o.normalizeTerm=function(e){return Number.isFinite(e)?Math.min(24,Math.max(1,Math.floor(e))):1},o.ensureRootSize=function(){var e;this.node.layer=h.Enum.UI_2D;var t=null!=(e=this.node.getComponent(c))?e:this.node.addComponent(c);(t.width<=0||t.height<=0)&&t.setContentSize(1080,1920)},o.ensureLayers=function(){this.tintLayer=this.ensureLayer("SeasonTint"),this.hazeLayer=this.ensureLayer("WeatherHaze"),this.cloudLayer=this.ensureLayer("WeatherClouds"),this.particleLayer=this.ensureLayer("WeatherParticles"),this.lightningLayer=this.ensureLayer("WeatherLightning")},o.ensureLayer=function(e){var t,i,n=this.node.getChildByName(e);null!=(t=n)&&t.isValid||((n=new u(e)).layer=h.Enum.UI_2D,this.node.addChild(n));var a=this.node.getComponent(c);return(null!=(i=n.getComponent(c))?i:n.addComponent(c)).setContentSize(a.width,a.height),n.setPosition(0,0,0),n},o.loadCloudFrame=function(){var e=this;d.load("art/cloud-panel/spriteFrame",p,(function(t,i){!t&&i?(e.cloudFrame=i,e.buildClouds()):console.warn("[SolarTermWeatherSystem] cloud frame missing",t)}))},o.drawTint=function(){var e,t=this.node.getComponent(c),i=this.activeConfig.tint.clone(),n=this.activeConfig.haze.clone();if(i.a=Math.round(.5*i.a),n.a=Math.round(.55*n.a),this.drawFullRect(this.tintLayer,t.width,t.height,i),this.drawFullRect(this.hazeLayer,t.width,t.height,n),(null!=(e=this.hazeLayer.getComponent(w))?e:this.hazeLayer.addComponent(w)).opacity="sunny"===this.activeConfig.weather?150:220,this.lightningLayer.removeAllChildren(),"storm"===this.activeConfig.weather){var a,r=this.ensureLayer("WeatherLightning");this.drawFullRect(r,t.width,t.height,new l(230,246,255,255)),(null!=(a=r.getComponent(w))?a:r.addComponent(w)).opacity=0,this.lightningLayer=r}},o.drawFullRect=function(e,t,i,n){var a,r=null!=(a=e.getComponent(m))?a:e.addComponent(m);r.clear(),r.fillColor=n,r.rect(-t/2,-i/2,t,i),r.fill()},o.buildClouds=function(){if(this.cloudLayer&&this.cloudFrame){this.cloudLayer.destroyAllChildren(),this.cloudOrigins.length=0;var e=this.activeConfig;if(!("sunny"===e.weather&&e.cloudOpacity<80))for(var t=this.node.getComponent(c),i="storm"===e.weather||"heavySnow"===e.weather?5:3,n=0;n<i;n+=1){var a,r=n%2==0?330:260,o=.34*r,s=this.createCloud(r,o),l=.43*-t.width+n*t.width*.32,h=t.height*(.24-n%3*.13);s.setPosition(l,h,0),this.cloudOrigins.push(new y(l,h,0)),(null!=(a=s.getComponent(w))?a:s.addComponent(w)).opacity=Math.max(0,Math.round(.24*(e.cloudOpacity-12*n))),s.setScale(n%2==0?1:.86,n%2==0?1:.86,1)}}},o.createCloud=function(e,t){var i=new u("WeatherCloud");i.layer=h.Enum.UI_2D,this.cloudLayer.addChild(i),i.addComponent(c).setContentSize(e,t);var n=i.addComponent(C);return n.sizeMode=C.SizeMode.CUSTOM,n.spriteFrame=this.cloudFrame,n.color=this.cloudColorForSeason(this.activeConfig.season),i},o.cloudColorForSeason=function(e){return"autumn"===e?new l(255,246,218,255):"winter"===e?new l(238,248,255,255):"summer"===e?new l(232,244,230,255):new l(246,255,238,255)},o.buildParticles=function(){if(this.particleLayer){this.particleLayer.destroyAllChildren(),this.particles=[];var e=this.activeConfig;if(!(e.particleCount<=0))for(var t=this.node.getComponent(c),i=0;i<e.particleCount;i+=1){var n=new u("WeatherParticle-"+i);n.layer=h.Enum.UI_2D,this.particleLayer.addChild(n),n.addComponent(c).setContentSize(24,24);var a=n.addComponent(m),r=this.seed(i,e.term),o={node:n,graphics:a,x:this.lerp(-t.width/2,t.width/2,r),y:this.lerp(-t.height/2,t.height/2,this.seed(i+37,e.term)),size:this.lerp(4,13,this.seed(i+71,e.term)),speed:e.speed*this.lerp(.72,1.28,this.seed(i+101,e.term)),drift:e.wind*this.lerp(.55,1.35,this.seed(i+131,e.term)),alpha:this.lerp(.62,1,this.seed(i+151,e.term)),variant:i%4};this.drawParticle(o),this.particles.push(o)}}},o.animateClouds=function(){var e=this;if(this.cloudLayer){var t=this.node.getComponent(c);this.cloudLayer.children.forEach((function(i,n){var a,r=null!=(a=e.cloudOrigins[n])?a:i.position,o=Math.sin(e.elapsed*(.34+.05*n)+1.7*n),s=Math.sin(.08*e.elapsed+n)*t.width*.05;i.setPosition(r.x+s,r.y+8*o,0)}))}},o.animateParticles=function(e){if(0!==this.particles.length)for(var t,i=this.node.getComponent(c),n=i.width/2,a=i.height/2,o=this.activeConfig,s=this.isFallingWeather(o.weather),l=r(this.particles);!(t=l()).done;){var h=t.value;s?(h.y-=h.speed*e,h.x+=h.drift*e):(h.x+=h.drift*e,h.y+=Math.sin(1.6*this.elapsed+h.variant)*e*h.speed*.25),h.y<-a-36&&(h.y=a+36),h.y>a+36&&(h.y=-a-36),h.x>n+42&&(h.x=-n-42),h.x<-n-42&&(h.x=n+42),h.node.setPosition(h.x,h.y,0),"leaf"===o.weather&&(h.node.eulerAngles=new y(0,0,18*Math.sin(2*this.elapsed+h.variant)))}},o.animateLightning=function(){if("storm"===this.activeConfig.weather&&this.lightningLayer){var e=this.lightningLayer.getComponent(w);if(e&&!(e.opacity>0))(this.elapsed+.37*this.activeConfig.term)%5.8<.025&&(e.opacity=0,f(e).to(.035,{opacity:150}).to(.09,{opacity:0}).start())}},o.drawParticle=function(e){var t=this.activeConfig,i=e.graphics,n=t.particleColor.clone();return n.a=Math.floor(n.a*e.alpha),i.clear(),i.fillColor=n,i.strokeColor=n,i.lineWidth=Math.max(1,.16*e.size),"rain"===t.weather||"storm"===t.weather?(i.moveTo(.25*-e.size,1.3*e.size),i.lineTo(.14*e.size,1.2*-e.size),void i.stroke()):"snow"===t.weather||"heavySnow"===t.weather||"frost"===t.weather?(i.circle(0,0,e.size*("frost"===t.weather?.25:.38)),void i.fill()):"leaf"===t.weather?(i.ellipse(0,0,.36*e.size,.8*e.size),i.fill(),i.moveTo(0,.68*-e.size),i.lineTo(0,.68*e.size),void i.stroke()):(i.circle(0,0,.42*e.size),void i.fill())},o.isFallingWeather=function(e){return"rain"===e||"storm"===e||"snow"===e||"heavySnow"===e||"frost"===e||"leaf"===e},o.seed=function(e,t){var i=43758.5453*Math.sin(12.9898*e+78.233*t);return i-Math.floor(i)},o.lerp=function(e,t,i){return e+(t-e)*i},t}(g)).prototype,"defaultSolarTerm",[T],{configurable:!0,enumerable:!0,writable:!0,initializer:function(){return 1}}),S=t(z.prototype,"cycleTermsInPreview",[T],{configurable:!0,enumerable:!0,writable:!0,initializer:function(){return!1}}),v=z))||v);o._RF.pop()}}}));
-
+System.register("chunks:///_virtual/SolarTermWeatherSystem.ts", ["cc"], function (exports_1, context_1) {
+    "use strict";
+    var __decorate = (this && this.__decorate) || function (decorators, target, key, desc) {
+        var c = arguments.length, r = c < 3 ? target : desc === null ? desc = Object.getOwnPropertyDescriptor(target, key) : desc, d;
+        if (typeof Reflect === "object" && typeof Reflect.decorate === "function") r = Reflect.decorate(decorators, target, key, desc);
+        else for (var i = decorators.length - 1; i >= 0; i--) if (d = decorators[i]) r = (c < 3 ? d(r) : c > 3 ? d(target, key, r) : d(target, key)) || r;
+        return c > 3 && r && Object.defineProperty(target, key, r), r;
+    };
+    var cc_1, ccclass, property, DESIGN_WIDTH, DESIGN_HEIGHT, CLOUD_FRAME_PATH, FOLIAGE, SPRING_TINT, SUMMER_TINT, AUTUMN_TINT, WINTER_TINT, TERM_CONFIGS, SolarTermWeatherSystem;
+    var __moduleName = context_1 && context_1.id;
+    function colorVegetation(texture, season) {
+        var _a;
+        const image = (_a = texture.image) === null || _a === void 0 ? void 0 : _a.data;
+        if (typeof HTMLImageElement === 'undefined' || !(image instanceof HTMLImageElement))
+            return false;
+        const canvas = document.createElement('canvas');
+        canvas.width = texture.width;
+        canvas.height = texture.height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx)
+            return false;
+        ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+        const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const data = pixels.data;
+        const palette = FOLIAGE[season];
+        for (let i = 0; i < data.length; i += 4) {
+            const green = data[i + 1];
+            const chroma = Math.min(green - data[i], green - data[i + 2]);
+            if (chroma <= 0 || !data[i + 3])
+                continue;
+            const weight = Math.min(1, chroma / 18);
+            const tone = Math.max(0, Math.min(2, (green - 80) / 80));
+            const low = tone < 1 ? 0 : 1;
+            for (let channel = 0; channel < 3; channel++) {
+                const start = palette[low][channel];
+                const color = start + (palette[low + 1][channel] - start) * (tone - low);
+                data[i + channel] += (color - data[i + channel]) * weight;
+            }
+        }
+        ctx.putImageData(pixels, 0, 0);
+        texture.uploadData(canvas);
+        return true;
+    }
+    return {
+        setters: [
+            function (cc_1_1) {
+                cc_1 = cc_1_1;
+            }
+        ],
+        execute: function () { cc_1.cclegacy._RF.push({},"f5be6GOAQ1MjaAyDf5kBHTG","SolarTermWeatherSystem",undefined);
+            ccclass = cc_1._decorator.ccclass, property = cc_1._decorator.property;
+            DESIGN_WIDTH = 1080;
+            DESIGN_HEIGHT = 1920;
+            CLOUD_FRAME_PATH = 'art/cloud-panel/spriteFrame';
+            FOLIAGE = {
+                spring: [[45, 100, 71], [108, 185, 76], [226, 248, 151]],
+                summer: [[19, 74, 65], [38, 155, 91], [166, 230, 114]],
+                autumn: [[111, 48, 42], [224, 103, 37], [255, 228, 126]],
+                winter: [[48, 85, 113], [134, 190, 218], [252, 254, 255]],
+            };
+            SPRING_TINT = new cc_1.Color(136, 216, 100, 52);
+            SUMMER_TINT = new cc_1.Color(66, 176, 68, 50);
+            AUTUMN_TINT = new cc_1.Color(222, 178, 62, 58);
+            WINTER_TINT = new cc_1.Color(218, 238, 250, 82);
+            TERM_CONFIGS = [
+                { term: 1, key: 'lichun', season: 'spring', weather: 'cloudy', tint: SPRING_TINT, haze: new cc_1.Color(190, 238, 168, 34), particleColor: new cc_1.Color(255, 232, 188, 150), cloudOpacity: 135, particleCount: 18, wind: 10, speed: 18 },
+                { term: 2, key: 'yushui', season: 'spring', weather: 'rain', tint: new cc_1.Color(116, 196, 112, 56), haze: new cc_1.Color(162, 216, 188, 62), particleColor: new cc_1.Color(116, 184, 210, 140), cloudOpacity: 185, particleCount: 34, wind: 8, speed: 210 },
+                { term: 3, key: 'jingzhe', season: 'spring', weather: 'storm', tint: new cc_1.Color(88, 156, 108, 72), haze: new cc_1.Color(74, 112, 108, 84), particleColor: new cc_1.Color(105, 174, 210, 170), cloudOpacity: 215, particleCount: 48, wind: 28, speed: 270 },
+                { term: 4, key: 'chunfen', season: 'spring', weather: 'sunny', tint: new cc_1.Color(150, 224, 94, 44), haze: new cc_1.Color(255, 238, 158, 32), particleColor: new cc_1.Color(255, 218, 160, 130), cloudOpacity: 80, particleCount: 16, wind: 14, speed: 24 },
+                { term: 5, key: 'qingming', season: 'spring', weather: 'mist', tint: new cc_1.Color(142, 204, 128, 56), haze: new cc_1.Color(210, 232, 204, 92), particleColor: new cc_1.Color(224, 238, 224, 112), cloudOpacity: 165, particleCount: 24, wind: 7, speed: 30 },
+                { term: 6, key: 'guyu', season: 'spring', weather: 'rain', tint: new cc_1.Color(120, 206, 104, 58), haze: new cc_1.Color(166, 222, 174, 66), particleColor: new cc_1.Color(106, 186, 214, 148), cloudOpacity: 190, particleCount: 40, wind: 12, speed: 225 },
+                { term: 7, key: 'lixia', season: 'summer', weather: 'sunny', tint: SUMMER_TINT, haze: new cc_1.Color(255, 230, 120, 34), particleColor: new cc_1.Color(255, 206, 84, 136), cloudOpacity: 70, particleCount: 12, wind: 10, speed: 18 },
+                { term: 8, key: 'xiaoman', season: 'summer', weather: 'cloudy', tint: new cc_1.Color(74, 180, 72, 54), haze: new cc_1.Color(188, 226, 154, 46), particleColor: new cc_1.Color(255, 220, 98, 140), cloudOpacity: 145, particleCount: 18, wind: 12, speed: 22 },
+                { term: 9, key: 'mangzhong', season: 'summer', weather: 'rain', tint: new cc_1.Color(64, 178, 72, 60), haze: new cc_1.Color(132, 208, 162, 68), particleColor: new cc_1.Color(90, 174, 212, 150), cloudOpacity: 200, particleCount: 42, wind: 15, speed: 235 },
+                { term: 10, key: 'xiazhi', season: 'summer', weather: 'sunny', tint: new cc_1.Color(70, 184, 52, 46), haze: new cc_1.Color(255, 218, 92, 48), particleColor: new cc_1.Color(255, 214, 92, 156), cloudOpacity: 62, particleCount: 14, wind: 8, speed: 20 },
+                { term: 11, key: 'xiaoshu', season: 'summer', weather: 'mist', tint: new cc_1.Color(88, 176, 54, 52), haze: new cc_1.Color(246, 218, 112, 74), particleColor: new cc_1.Color(255, 228, 142, 118), cloudOpacity: 95, particleCount: 18, wind: 6, speed: 26 },
+                { term: 12, key: 'dashu', season: 'summer', weather: 'storm', tint: new cc_1.Color(62, 148, 72, 76), haze: new cc_1.Color(70, 104, 104, 84), particleColor: new cc_1.Color(88, 164, 214, 180), cloudOpacity: 225, particleCount: 54, wind: 34, speed: 300 },
+                { term: 13, key: 'liqiu', season: 'autumn', weather: 'leaf', tint: AUTUMN_TINT, haze: new cc_1.Color(244, 206, 104, 42), particleColor: new cc_1.Color(238, 154, 42, 184), cloudOpacity: 90, particleCount: 26, wind: 26, speed: 42 },
+                { term: 14, key: 'chushu', season: 'autumn', weather: 'sunny', tint: new cc_1.Color(226, 184, 70, 52), haze: new cc_1.Color(255, 224, 128, 44), particleColor: new cc_1.Color(242, 170, 52, 158), cloudOpacity: 75, particleCount: 16, wind: 18, speed: 28 },
+                { term: 15, key: 'bailu', season: 'autumn', weather: 'mist', tint: new cc_1.Color(214, 180, 92, 58), haze: new cc_1.Color(232, 226, 196, 96), particleColor: new cc_1.Color(238, 234, 210, 120), cloudOpacity: 145, particleCount: 28, wind: 8, speed: 26 },
+                { term: 16, key: 'qiufen', season: 'autumn', weather: 'leaf', tint: new cc_1.Color(224, 174, 66, 62), haze: new cc_1.Color(244, 202, 104, 46), particleColor: new cc_1.Color(226, 132, 34, 190), cloudOpacity: 110, particleCount: 34, wind: 30, speed: 48 },
+                { term: 17, key: 'hanlu', season: 'autumn', weather: 'mist', tint: new cc_1.Color(198, 164, 96, 70), haze: new cc_1.Color(210, 218, 202, 110), particleColor: new cc_1.Color(232, 234, 216, 128), cloudOpacity: 170, particleCount: 30, wind: 10, speed: 28 },
+                { term: 18, key: 'shuangjiang', season: 'autumn', weather: 'frost', tint: new cc_1.Color(196, 178, 128, 74), haze: new cc_1.Color(226, 232, 218, 112), particleColor: new cc_1.Color(236, 248, 248, 150), cloudOpacity: 150, particleCount: 24, wind: 8, speed: 24 },
+                { term: 19, key: 'lidong', season: 'winter', weather: 'frost', tint: WINTER_TINT, haze: new cc_1.Color(222, 238, 248, 112), particleColor: new cc_1.Color(240, 250, 255, 155), cloudOpacity: 150, particleCount: 24, wind: 12, speed: 28 },
+                { term: 20, key: 'xiaoxue', season: 'winter', weather: 'snow', tint: new cc_1.Color(220, 238, 250, 92), haze: new cc_1.Color(228, 242, 250, 120), particleColor: new cc_1.Color(250, 255, 255, 190), cloudOpacity: 175, particleCount: 36, wind: 14, speed: 46 },
+                { term: 21, key: 'daxue', season: 'winter', weather: 'heavySnow', tint: new cc_1.Color(230, 244, 255, 108), haze: new cc_1.Color(236, 246, 255, 132), particleColor: new cc_1.Color(255, 255, 255, 218), cloudOpacity: 205, particleCount: 58, wind: 22, speed: 58 },
+                { term: 22, key: 'dongzhi', season: 'winter', weather: 'snow', tint: new cc_1.Color(212, 232, 250, 90), haze: new cc_1.Color(224, 238, 250, 112), particleColor: new cc_1.Color(250, 255, 255, 190), cloudOpacity: 135, particleCount: 30, wind: 10, speed: 40 },
+                { term: 23, key: 'xiaohan', season: 'winter', weather: 'mist', tint: new cc_1.Color(202, 226, 246, 96), haze: new cc_1.Color(216, 234, 248, 132), particleColor: new cc_1.Color(242, 250, 255, 144), cloudOpacity: 180, particleCount: 34, wind: 12, speed: 30 },
+                { term: 24, key: 'dahan', season: 'winter', weather: 'heavySnow', tint: new cc_1.Color(226, 242, 255, 116), haze: new cc_1.Color(236, 246, 255, 146), particleColor: new cc_1.Color(255, 255, 255, 228), cloudOpacity: 220, particleCount: 64, wind: 24, speed: 64 },
+            ];
+            SolarTermWeatherSystem = class SolarTermWeatherSystem extends cc_1.Component {
+                constructor() {
+                    super(...arguments);
+                    this.defaultSolarTerm = 1;
+                    this.cycleTermsInPreview = false;
+                    this.tintLayer = null;
+                    this.hazeLayer = null;
+                    this.cloudLayer = null;
+                    this.particleLayer = null;
+                    this.lightningLayer = null;
+                    this.cloudFrame = null;
+                    this.cloudOrigins = [];
+                    this.particles = [];
+                    this.activeConfig = TERM_CONFIGS[0];
+                    this.previewTerm = 0;
+                    this.elapsed = 0;
+                    this.painted = new WeakMap();
+                }
+                start() {
+                    this.ensureRootSize();
+                    this.ensureLayers();
+                    this.loadCloudFrame();
+                    this.applySolarTerm(this.defaultSolarTerm);
+                }
+                update(deltaTime) {
+                    this.elapsed += deltaTime;
+                    if (this.cycleTermsInPreview) {
+                        const term = Math.floor(this.elapsed / 4) % TERM_CONFIGS.length + 1;
+                        if (term !== this.previewTerm) {
+                            this.previewTerm = term;
+                            this.applySolarTerm(term);
+                        }
+                    }
+                    this.animateClouds();
+                    this.animateParticles(deltaTime);
+                    this.animateLightning();
+                }
+                applySolarTerm(term) {
+                    const normalized = this.normalizeTerm(term);
+                    this.activeConfig = TERM_CONFIGS[normalized - 1];
+                    this.ensureRootSize();
+                    this.ensureLayers();
+                    this.applyLandscape();
+                    this.drawTint();
+                    this.buildClouds();
+                    this.buildParticles();
+                }
+                applyLevel(levelNumber) {
+                    this.applySolarTerm(((Math.max(1, Math.floor(levelNumber)) - 1) % TERM_CONFIGS.length) + 1);
+                }
+                normalizeTerm(term) {
+                    if (!Number.isFinite(term))
+                        return 1;
+                    return Math.min(24, Math.max(1, Math.floor(term)));
+                }
+                ensureRootSize() {
+                    var _a;
+                    this.node.layer = cc_1.Layers.Enum.UI_2D;
+                    const transform = (_a = this.node.getComponent(cc_1.UITransform)) !== null && _a !== void 0 ? _a : this.node.addComponent(cc_1.UITransform);
+                    if (transform.width <= 0 || transform.height <= 0) {
+                        transform.setContentSize(DESIGN_WIDTH, DESIGN_HEIGHT);
+                    }
+                }
+                applyLandscape() {
+                    var _a, _b, _c;
+                    const season = this.activeConfig.season;
+                    const paint = (frame) => {
+                        if (!frame)
+                            return;
+                        frame.packable = false;
+                        const texture = frame.texture;
+                        if (!(texture instanceof cc_1.Texture2D) || this.painted.get(texture) === season)
+                            return;
+                        if (colorVegetation(texture, season))
+                            this.painted.set(texture, season);
+                    };
+                    paint((_c = (_b = (_a = this.node.parent) === null || _a === void 0 ? void 0 : _a.getChildByName('Background')) === null || _b === void 0 ? void 0 : _b.getComponent(cc_1.Sprite)) === null || _c === void 0 ? void 0 : _c.spriteFrame);
+                    paint(cc_1.resources.get('art/obstacle-2/spriteFrame', cc_1.SpriteFrame));
+                    for (let i = 1; i <= 12; i++)
+                        paint(cc_1.resources.get(`art/grass-tile-${i}/spriteFrame`, cc_1.SpriteFrame));
+                }
+                ensureLayers() {
+                    this.tintLayer = this.ensureLayer('SeasonTint');
+                    this.hazeLayer = this.ensureLayer('WeatherHaze');
+                    this.cloudLayer = this.ensureLayer('WeatherClouds');
+                    const canvas = this.node.parent;
+                    this.particleLayer = this.ensureLayer('WeatherParticles', canvas);
+                    this.particleLayer.setScale(this.node.scale);
+                    this.particleLayer.setSiblingIndex(canvas.children.length - 1);
+                    this.lightningLayer = this.ensureLayer('WeatherLightning');
+                }
+                ensureLayer(name, parent = this.node) {
+                    var _a;
+                    let node = parent.getChildByName(name);
+                    if (!(node === null || node === void 0 ? void 0 : node.isValid)) {
+                        node = new cc_1.Node(name);
+                        node.layer = cc_1.Layers.Enum.UI_2D;
+                        parent.addChild(node);
+                    }
+                    const rootTransform = this.node.getComponent(cc_1.UITransform);
+                    const transform = (_a = node.getComponent(cc_1.UITransform)) !== null && _a !== void 0 ? _a : node.addComponent(cc_1.UITransform);
+                    transform.setContentSize(rootTransform.width, rootTransform.height);
+                    node.setPosition(0, 0, 0);
+                    return node;
+                }
+                loadCloudFrame() {
+                    cc_1.resources.load(CLOUD_FRAME_PATH, cc_1.SpriteFrame, (error, frame) => {
+                        if (error || !frame) {
+                            console.warn('[SolarTermWeatherSystem] cloud frame missing', error);
+                            return;
+                        }
+                        this.cloudFrame = frame;
+                        this.buildClouds();
+                    });
+                }
+                drawTint() {
+                    var _a, _b;
+                    const rootTransform = this.node.getComponent(cc_1.UITransform);
+                    const tint = this.activeConfig.tint.clone();
+                    const haze = this.activeConfig.haze.clone();
+                    tint.a = Math.round(tint.a * 0.5);
+                    haze.a = Math.round(haze.a * 0.55);
+                    this.drawFullRect(this.tintLayer, rootTransform.width, rootTransform.height, tint);
+                    this.drawFullRect(this.hazeLayer, rootTransform.width, rootTransform.height, haze);
+                    const hazeOpacity = (_a = this.hazeLayer.getComponent(cc_1.UIOpacity)) !== null && _a !== void 0 ? _a : this.hazeLayer.addComponent(cc_1.UIOpacity);
+                    hazeOpacity.opacity = this.activeConfig.weather === 'sunny' ? 150 : 220;
+                    this.lightningLayer.active = this.activeConfig.weather === 'storm';
+                    if (this.activeConfig.weather === 'storm') {
+                        const flash = this.ensureLayer('WeatherLightning');
+                        this.drawFullRect(flash, rootTransform.width, rootTransform.height, new cc_1.Color(230, 246, 255, 255));
+                        const opacity = (_b = flash.getComponent(cc_1.UIOpacity)) !== null && _b !== void 0 ? _b : flash.addComponent(cc_1.UIOpacity);
+                        opacity.opacity = 0;
+                        this.lightningLayer = flash;
+                    }
+                }
+                drawFullRect(node, width, height, color) {
+                    var _a;
+                    const graphics = (_a = node.getComponent(cc_1.Graphics)) !== null && _a !== void 0 ? _a : node.addComponent(cc_1.Graphics);
+                    graphics.clear();
+                    graphics.fillColor = color;
+                    graphics.rect(-width / 2, -height / 2, width, height);
+                    graphics.fill();
+                }
+                buildClouds() {
+                    var _a;
+                    if (!this.cloudLayer || !this.cloudFrame)
+                        return;
+                    this.cloudLayer.destroyAllChildren();
+                    this.cloudOrigins.length = 0;
+                    const config = this.activeConfig;
+                    if (config.weather === 'sunny' && config.cloudOpacity < 80)
+                        return;
+                    const rootTransform = this.node.getComponent(cc_1.UITransform);
+                    const cloudCount = config.weather === 'storm' || config.weather === 'heavySnow' ? 5 : 3;
+                    for (let index = 0; index < cloudCount; index += 1) {
+                        const width = index % 2 === 0 ? 330 : 260;
+                        const height = width * 0.34;
+                        const cloud = this.createCloud(width, height);
+                        const x = -rootTransform.width * 0.43 + index * rootTransform.width * 0.32;
+                        const y = rootTransform.height * (0.24 - (index % 3) * 0.13);
+                        cloud.setPosition(x, y, 0);
+                        this.cloudOrigins.push(new cc_1.Vec3(x, y, 0));
+                        const opacity = (_a = cloud.getComponent(cc_1.UIOpacity)) !== null && _a !== void 0 ? _a : cloud.addComponent(cc_1.UIOpacity);
+                        opacity.opacity = Math.max(0, Math.round((config.cloudOpacity - index * 12) * 0.24));
+                        cloud.setScale(index % 2 === 0 ? 1 : 0.86, index % 2 === 0 ? 1 : 0.86, 1);
+                    }
+                }
+                createCloud(width, height) {
+                    const node = new cc_1.Node('WeatherCloud');
+                    node.layer = cc_1.Layers.Enum.UI_2D;
+                    this.cloudLayer.addChild(node);
+                    node.addComponent(cc_1.UITransform).setContentSize(width, height);
+                    const sprite = node.addComponent(cc_1.Sprite);
+                    sprite.sizeMode = cc_1.Sprite.SizeMode.CUSTOM;
+                    sprite.spriteFrame = this.cloudFrame;
+                    sprite.color = this.cloudColorForSeason(this.activeConfig.season);
+                    return node;
+                }
+                cloudColorForSeason(season) {
+                    if (season === 'autumn')
+                        return new cc_1.Color(255, 246, 218, 255);
+                    if (season === 'winter')
+                        return new cc_1.Color(238, 248, 255, 255);
+                    if (season === 'summer')
+                        return new cc_1.Color(232, 244, 230, 255);
+                    return new cc_1.Color(246, 255, 238, 255);
+                }
+                buildParticles() {
+                    if (!this.particleLayer)
+                        return;
+                    this.particleLayer.destroyAllChildren();
+                    this.particles = [];
+                    const config = this.activeConfig;
+                    if (config.particleCount <= 0)
+                        return;
+                    const rootTransform = this.node.getComponent(cc_1.UITransform);
+                    for (let index = 0; index < config.particleCount; index += 1) {
+                        const particleNode = new cc_1.Node(`WeatherParticle-${index}`);
+                        particleNode.layer = cc_1.Layers.Enum.UI_2D;
+                        this.particleLayer.addChild(particleNode);
+                        particleNode.addComponent(cc_1.UITransform).setContentSize(24, 24);
+                        const graphics = particleNode.addComponent(cc_1.Graphics);
+                        const seed = this.seed(index, config.term);
+                        const particle = {
+                            node: particleNode,
+                            graphics,
+                            x: this.lerp(-rootTransform.width / 2, rootTransform.width / 2, seed),
+                            y: this.lerp(-rootTransform.height / 2, rootTransform.height / 2, this.seed(index + 37, config.term)),
+                            size: this.lerp(4, 13, this.seed(index + 71, config.term)),
+                            speed: config.speed * this.lerp(0.72, 1.28, this.seed(index + 101, config.term)),
+                            drift: config.wind * this.lerp(0.55, 1.35, this.seed(index + 131, config.term)),
+                            alpha: this.lerp(0.62, 1, this.seed(index + 151, config.term)),
+                            variant: index % 4,
+                        };
+                        this.drawParticle(particle);
+                        this.particles.push(particle);
+                    }
+                }
+                animateClouds() {
+                    if (!this.cloudLayer)
+                        return;
+                    const rootTransform = this.node.getComponent(cc_1.UITransform);
+                    this.cloudLayer.children.forEach((cloud, index) => {
+                        var _a;
+                        const origin = (_a = this.cloudOrigins[index]) !== null && _a !== void 0 ? _a : cloud.position;
+                        const wave = Math.sin(this.elapsed * (0.34 + index * 0.05) + index * 1.7);
+                        const drift = Math.sin(this.elapsed * 0.08 + index) * rootTransform.width * 0.05;
+                        cloud.setPosition(origin.x + drift, origin.y + wave * 8, 0);
+                    });
+                }
+                animateParticles(deltaTime) {
+                    if (this.particles.length === 0)
+                        return;
+                    const rootTransform = this.node.getComponent(cc_1.UITransform);
+                    const halfWidth = rootTransform.width / 2;
+                    const halfHeight = rootTransform.height / 2;
+                    const config = this.activeConfig;
+                    const falling = this.isFallingWeather(config.weather);
+                    for (const particle of this.particles) {
+                        if (falling) {
+                            particle.y -= particle.speed * deltaTime;
+                            particle.x += particle.drift * deltaTime;
+                        }
+                        else {
+                            particle.x += particle.drift * deltaTime;
+                            particle.y += Math.sin(this.elapsed * 1.6 + particle.variant) * deltaTime * particle.speed * 0.25;
+                        }
+                        if (particle.y < -halfHeight - 36)
+                            particle.y = halfHeight + 36;
+                        if (particle.y > halfHeight + 36)
+                            particle.y = -halfHeight - 36;
+                        if (particle.x > halfWidth + 42)
+                            particle.x = -halfWidth - 42;
+                        if (particle.x < -halfWidth - 42)
+                            particle.x = halfWidth + 42;
+                        particle.node.setPosition(particle.x, particle.y, 0);
+                        if (config.weather === 'leaf') {
+                            particle.node.eulerAngles = new cc_1.Vec3(0, 0, Math.sin(this.elapsed * 2 + particle.variant) * 18);
+                        }
+                    }
+                }
+                animateLightning() {
+                    if (this.activeConfig.weather !== 'storm' || !this.lightningLayer)
+                        return;
+                    const opacity = this.lightningLayer.getComponent(cc_1.UIOpacity);
+                    if (!opacity || opacity.opacity > 0)
+                        return;
+                    const phase = (this.elapsed + this.activeConfig.term * 0.37) % 5.8;
+                    if (phase < 0.025) {
+                        opacity.opacity = 0;
+                        cc_1.tween(opacity)
+                            .to(0.035, { opacity: 150 })
+                            .to(0.09, { opacity: 0 })
+                            .start();
+                    }
+                }
+                drawParticle(particle) {
+                    const config = this.activeConfig;
+                    const g = particle.graphics;
+                    const color = config.particleColor.clone();
+                    color.a = Math.floor(color.a * particle.alpha);
+                    g.clear();
+                    g.fillColor = color;
+                    g.strokeColor = color;
+                    g.lineWidth = Math.max(1, particle.size * 0.16);
+                    if (config.weather === 'rain' || config.weather === 'storm') {
+                        g.moveTo(-particle.size * 0.25, particle.size * 1.3);
+                        g.lineTo(particle.size * 0.14, -particle.size * 1.2);
+                        g.stroke();
+                        return;
+                    }
+                    if (config.weather === 'snow' || config.weather === 'heavySnow' || config.weather === 'frost') {
+                        if (particle.variant === 0 && config.weather !== 'frost') {
+                            const radius = particle.size * 0.65;
+                            for (let i = 0; i < 3; i++) {
+                                const x = radius * Math.cos(i * Math.PI / 3);
+                                const y = radius * Math.sin(i * Math.PI / 3);
+                                g.moveTo(-x, -y);
+                                g.lineTo(x, y);
+                            }
+                            g.stroke();
+                            return;
+                        }
+                        g.circle(0, 0, particle.size * (config.weather === 'frost' ? 0.25 : 0.38));
+                        g.fill();
+                        return;
+                    }
+                    if (config.weather === 'leaf') {
+                        g.ellipse(0, 0, particle.size * 0.36, particle.size * 0.8);
+                        g.fill();
+                        g.moveTo(0, -particle.size * 0.68);
+                        g.lineTo(0, particle.size * 0.68);
+                        g.stroke();
+                        return;
+                    }
+                    g.circle(0, 0, particle.size * 0.42);
+                    g.fill();
+                }
+                isFallingWeather(weather) {
+                    return weather === 'rain'
+                        || weather === 'storm'
+                        || weather === 'snow'
+                        || weather === 'heavySnow'
+                        || weather === 'frost'
+                        || weather === 'leaf';
+                }
+                seed(index, salt) {
+                    const value = Math.sin(index * 12.9898 + salt * 78.233) * 43758.5453;
+                    return value - Math.floor(value);
+                }
+                lerp(min, max, ratio) {
+                    return min + (max - min) * ratio;
+                }
+            };
+            __decorate([
+                property
+            ], SolarTermWeatherSystem.prototype, "defaultSolarTerm", void 0);
+            __decorate([
+                property
+            ], SolarTermWeatherSystem.prototype, "cycleTermsInPreview", void 0);
+            SolarTermWeatherSystem = __decorate([
+                ccclass('SolarTermWeatherSystem')
+            ], SolarTermWeatherSystem);
+            exports_1("SolarTermWeatherSystem", SolarTermWeatherSystem); cc_1.cclegacy._RF.pop();
+        }
+    };
+});
 System.register("chunks:///_virtual/SoundManager.ts",["./rollupPluginModLoBabelHelpers.js","cc","./UiFactory.ts"],(function(e){var t,i,n,o,u,s,c,r,a,l,d,m,h,p,f;return{setters:[function(e){t=e.asyncToGenerator,i=e.regeneratorRuntime},function(e){n=e.cclegacy,o=e.Sprite,u=e.Graphics,s=e.Color,c=e.sys,r=e.Tween,a=e.tween,l=e.Node,d=e.AudioSource,m=e.resources,h=e.AudioClip},function(e){p=e.createUiNode,f=e.bindButton}],execute:function(){n._RF.push({},"aba78o6QaNK66ilRd+dc0RM","SoundManager",void 0);var v=["click","slide","escape","wolf","eat","death","trap","win","lose","transition","undo","guide"];e("SoundManager",function(){function e(e){this.source=void 0,this.musicSource=void 0,this.clips=new Map,this.music=null,this.muted=!1,this.mix={volume:.32};var t=new l("EffectAudio"),i=new l("BackgroundMusic");e.addChild(t),e.addChild(i),this.source=t.addComponent(d),this.musicSource=i.addComponent(d),this.musicSource.loop=!0,this.musicSource.volume=this.mix.volume;try{this.muted="1"===c.localStorage.getItem("crywolf-muted")}catch(e){}}var n=e.prototype;return n.bindToggle=function(e){var t,i,n=this,r=e.getComponent(o),a=null!=(t=e.getChildByName("Muted"))?t:p(e,"Muted",32,32),l=null!=(i=a.getComponent(u))?i:a.addComponent(u);l.clear(),l.strokeColor=new s(255,114,83),l.lineWidth=4,l.moveTo(-13,-11),l.lineTo(13,15),l.stroke();var d=function(){a.active=n.muted,r.grayscale=n.muted};d(),f(e,(function(){n.muted=!n.muted,d(),n.muted?n.musicSource.pause():n.play("guide",.5);try{c.localStorage.setItem("crywolf-muted",n.muted?"1":"0")}catch(e){}})).clickSoundEnabled=!1},n.load=function(){var e=t(i().mark((function e(){var n=this;return i().wrap((function(e){for(;;)switch(e.prev=e.next){case 0:return e.next=2,Promise.all(v.map(t(i().mark((function e(t){var o;return i().wrap((function(e){for(;;)switch(e.prev=e.next){case 0:return e.prev=0,e.next=3,new Promise((function(e,i){m.load("audio/"+t,h,(function(n,o){n||!o?i(null!=n?n:new Error("Missing sound: "+t)):e(o)}))}));case 3:o=e.sent,n.clips.set(t,o),e.next=9;break;case 7:e.prev=7,e.t0=e.catch(0);case 9:case"end":return e.stop()}}),e,null,[[0,7]])})))));case 2:return e.prev=2,e.next=5,new Promise((function(e,t){m.load("audio/bgm",h,(function(i,n){i||!n?t(null!=i?i:new Error("Missing background music")):e(n)}))}));case 5:this.music=e.sent,e.next=11;break;case 8:e.prev=8,e.t0=e.catch(2),this.music=null;case 11:case"end":return e.stop()}}),e,this,[[2,8]])})));return function(){return e.apply(this,arguments)}}(),n.play=function(e,t){var i=this;if(void 0===t&&(t=1),!this.muted){this.playMusic();var n=this.clips.get(e);if(n){if("win"===e||"lose"===e){r.stopAllByTarget(this.mix);var o=function(){i.musicSource.volume=i.mix.volume};a(this.mix).to(.08,{volume:.1},{onUpdate:o}).delay(.68).to(.52,{volume:.32},{onUpdate:o}).start()}this.source.playOneShot(n,t)}}},n.playMusic=function(){this.muted||!this.music||this.musicSource.playing||(this.musicSource.clip!==this.music&&(this.musicSource.clip=this.music),this.musicSource.play())},e}());n._RF.pop()}}}));
 
 System.register("chunks:///_virtual/UiBinding.ts",["cc"],(function(e){var n,r;return{setters:[function(e){n=e.cclegacy,r=e.Label}],execute:function(){function t(e,n){var r=e.getChildByPath(n);if(!r)throw new Error("Prefab "+e.name+" is missing node: "+n);return r}e({contentRoot:function(e){return t(e,"PrefabContent")},requireLabel:function(e){var n,t,i=null!=(n=e.getComponent(r))?n:null==(t=e.getChildByName("Label"))?void 0:t.getComponent(r);if(!i)throw new Error("Prefab node "+e.name+" is missing Label");return i},requireNode:t}),n._RF.push({},"a1b2cPU5fZHiaASNFZ4mrwB","UiBinding",void 0),n._RF.pop()}}}));

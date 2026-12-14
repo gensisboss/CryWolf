@@ -132,6 +132,7 @@ export class GameApp extends Component {
             this.maxCompletedLevels = Math.min(this.store.loadMaxCompletedLevels(), this.levels.length);
             this.maxUnlockedLevel = Math.min(this.maxCompletedLevels, this.levels.length - 1);
             this.currentLevel = this.resumeLevelIndex();
+            this.weatherSystem?.applyLevel(this.currentLevel + 1);
             this.seenGuideLevels = this.store.loadSeenGuideLevels();
             this.state = createInitialState(this.levels[this.currentLevel]);
             this.showStartScreen();
