@@ -1131,8 +1131,120 @@ System.register("chunks:///_virtual/SolarTermWeatherSystem.ts", ["cc"], function
         }
     };
 });
-System.register("chunks:///_virtual/SoundManager.ts",["./rollupPluginModLoBabelHelpers.js","cc","./UiFactory.ts"],(function(e){var t,i,n,o,u,s,c,r,a,l,d,m,h,p,f;return{setters:[function(e){t=e.asyncToGenerator,i=e.regeneratorRuntime},function(e){n=e.cclegacy,o=e.Sprite,u=e.Graphics,s=e.Color,c=e.sys,r=e.Tween,a=e.tween,l=e.Node,d=e.AudioSource,m=e.resources,h=e.AudioClip},function(e){p=e.createUiNode,f=e.bindButton}],execute:function(){n._RF.push({},"aba78o6QaNK66ilRd+dc0RM","SoundManager",void 0);var v=["click","slide","escape","wolf","eat","death","trap","win","lose","transition","undo","guide"];e("SoundManager",function(){function e(e){this.source=void 0,this.musicSource=void 0,this.clips=new Map,this.music=null,this.muted=!1,this.mix={volume:.32};var t=new l("EffectAudio"),i=new l("BackgroundMusic");e.addChild(t),e.addChild(i),this.source=t.addComponent(d),this.musicSource=i.addComponent(d),this.musicSource.loop=!0,this.musicSource.volume=this.mix.volume;try{this.muted="1"===c.localStorage.getItem("crywolf-muted")}catch(e){}}var n=e.prototype;return n.bindToggle=function(e){var t,i,n=this,r=e.getComponent(o),a=null!=(t=e.getChildByName("Muted"))?t:p(e,"Muted",32,32),l=null!=(i=a.getComponent(u))?i:a.addComponent(u);l.clear(),l.strokeColor=new s(255,114,83),l.lineWidth=4,l.moveTo(-13,-11),l.lineTo(13,15),l.stroke();var d=function(){a.active=n.muted,r.grayscale=n.muted};d(),f(e,(function(){n.muted=!n.muted,d(),n.muted?n.musicSource.pause():n.play("guide",.5);try{c.localStorage.setItem("crywolf-muted",n.muted?"1":"0")}catch(e){}})).clickSoundEnabled=!1},n.load=function(){var e=t(i().mark((function e(){var n=this;return i().wrap((function(e){for(;;)switch(e.prev=e.next){case 0:return e.next=2,Promise.all(v.map(t(i().mark((function e(t){var o;return i().wrap((function(e){for(;;)switch(e.prev=e.next){case 0:return e.prev=0,e.next=3,new Promise((function(e,i){m.load("audio/"+t,h,(function(n,o){n||!o?i(null!=n?n:new Error("Missing sound: "+t)):e(o)}))}));case 3:o=e.sent,n.clips.set(t,o),e.next=9;break;case 7:e.prev=7,e.t0=e.catch(0);case 9:case"end":return e.stop()}}),e,null,[[0,7]])})))));case 2:return e.prev=2,e.next=5,new Promise((function(e,t){m.load("audio/bgm",h,(function(i,n){i||!n?t(null!=i?i:new Error("Missing background music")):e(n)}))}));case 5:this.music=e.sent,e.next=11;break;case 8:e.prev=8,e.t0=e.catch(2),this.music=null;case 11:case"end":return e.stop()}}),e,this,[[2,8]])})));return function(){return e.apply(this,arguments)}}(),n.play=function(e,t){var i=this;if(void 0===t&&(t=1),!this.muted){this.playMusic();var n=this.clips.get(e);if(n){if("win"===e||"lose"===e){r.stopAllByTarget(this.mix);var o=function(){i.musicSource.volume=i.mix.volume};a(this.mix).to(.08,{volume:.1},{onUpdate:o}).delay(.68).to(.52,{volume:.32},{onUpdate:o}).start()}this.source.playOneShot(n,t)}}},n.playMusic=function(){this.muted||!this.music||this.musicSource.playing||(this.musicSource.clip!==this.music&&(this.musicSource.clip=this.music),this.musicSource.play())},e}());n._RF.pop()}}}));
-
+System.register("chunks:///_virtual/SoundManager.ts", ["cc", "./UiFactory.ts"], function (exports_1, context_1) {
+    "use strict";
+    var cc_1, UiFactory_1, SOUND_KEYS, SoundManager;
+    var __moduleName = context_1 && context_1.id;
+    return {
+        setters: [
+            function (cc_1_1) {
+                cc_1 = cc_1_1;
+            },
+            function (UiFactory_1_1) {
+                UiFactory_1 = UiFactory_1_1;
+            }
+        ],
+        execute: function () {
+            SOUND_KEYS = ['click', 'slide', 'escape', 'wolf', 'eat', 'death', 'trap', 'win', 'lose', 'transition', 'undo', 'guide'];
+            SoundManager = class SoundManager {
+                constructor(host) {
+                    this.clips = new Map();
+                    this.music = null;
+                    this.muted = false;
+                    this.mix = { volume: 0.32 };
+                    const effectsNode = new cc_1.Node('EffectAudio');
+                    const musicNode = new cc_1.Node('BackgroundMusic');
+                    host.addChild(effectsNode);
+                    host.addChild(musicNode);
+                    this.source = effectsNode.addComponent(cc_1.AudioSource);
+                    this.musicSource = musicNode.addComponent(cc_1.AudioSource);
+                    this.musicSource.loop = true;
+                    this.musicSource.volume = this.mix.volume;
+                    try {
+                        this.muted = cc_1.sys.localStorage.getItem('crywolf-muted') === '1';
+                    }
+                    catch (_a) { }
+                }
+                bindToggle(node) {
+                    var _a, _b;
+                    const sprite = node.getComponent(cc_1.Sprite);
+                    const mark = (_a = node.getChildByName('Muted')) !== null && _a !== void 0 ? _a : UiFactory_1.createUiNode(node, 'Muted', 32, 32);
+                    const line = (_b = mark.getComponent(cc_1.Graphics)) !== null && _b !== void 0 ? _b : mark.addComponent(cc_1.Graphics);
+                    line.clear();
+                    line.strokeColor = new cc_1.Color(255, 114, 83);
+                    line.lineWidth = 4;
+                    line.moveTo(-13, -11);
+                    line.lineTo(13, 15);
+                    line.stroke();
+                    const refresh = () => {
+                        mark.active = this.muted;
+                        sprite.grayscale = this.muted;
+                    };
+                    refresh();
+                    UiFactory_1.bindButton(node, () => {
+                        this.muted = !this.muted;
+                        refresh();
+                        if (this.muted)
+                            this.musicSource.pause();
+                        else
+                            this.play('guide', 0.5);
+                        try {
+                            cc_1.sys.localStorage.setItem('crywolf-muted', this.muted ? '1' : '0');
+                        }
+                        catch (_a) { }
+                    }).clickSoundEnabled = false;
+                }
+                async load() {
+                    await Promise.all(SOUND_KEYS.map(async (key) => {
+                        try {
+                            const clip = await new Promise((resolve, reject) => {
+                                cc_1.resources.load(`audio/${key}`, cc_1.AudioClip, (error, asset) => {
+                                    if (error || !asset)
+                                        reject(error !== null && error !== void 0 ? error : new Error(`Missing sound: ${key}`));
+                                    else
+                                        resolve(asset);
+                                });
+                            });
+                            this.clips.set(key, clip);
+                        }
+                        catch (_a) {
+                        }
+                    }));
+                    cc_1.resources.load('audio/bgm', cc_1.AudioClip, (error, asset) => {
+                        if (error || !asset || !this.musicSource.isValid)
+                            return;
+                        this.music = asset;
+                        this.playMusic();
+                    });
+                }
+                play(key, volume = 1) {
+                    if (this.muted)
+                        return;
+                    this.playMusic();
+                    const clip = this.clips.get(key);
+                    if (!clip)
+                        return;
+                    if (key === 'win' || key === 'lose') {
+                        cc_1.Tween.stopAllByTarget(this.mix);
+                        const update = () => { this.musicSource.volume = this.mix.volume; };
+                        cc_1.tween(this.mix).to(0.08, { volume: 0.10 }, { onUpdate: update })
+                            .delay(Math.max(0, clip.getDuration() - 0.3))
+                            .to(0.52, { volume: 0.32 }, { onUpdate: update }).start();
+                    }
+                    this.source.playOneShot(clip, volume);
+                }
+                playMusic() {
+                    if (this.muted || !this.music || this.musicSource.playing)
+                        return;
+                    if (this.musicSource.clip !== this.music)
+                        this.musicSource.clip = this.music;
+                    this.musicSource.play();
+                }
+            };
+            exports_1("SoundManager", SoundManager);
+        }
+    };
+});
 System.register("chunks:///_virtual/UiBinding.ts",["cc"],(function(e){var n,r;return{setters:[function(e){n=e.cclegacy,r=e.Label}],execute:function(){function t(e,n){var r=e.getChildByPath(n);if(!r)throw new Error("Prefab "+e.name+" is missing node: "+n);return r}e({contentRoot:function(e){return t(e,"PrefabContent")},requireLabel:function(e){var n,t,i=null!=(n=e.getComponent(r))?n:null==(t=e.getChildByName("Label"))?void 0:t.getComponent(r);if(!i)throw new Error("Prefab node "+e.name+" is missing Label");return i},requireNode:t}),n._RF.push({},"a1b2cPU5fZHiaASNFZ4mrwB","UiBinding",void 0),n._RF.pop()}}}));
 
 System.register("chunks:///_virtual/UIButton.ts",["./rollupPluginModLoBabelHelpers.js","cc"],(function(e){var n,t,i,l,o,c,r;return{setters:[function(e){n=e.applyDecoratedDescriptor,t=e.inheritsLoose,i=e.initializerDefineProperty,l=e.assertThisInitialized},function(e){o=e.cclegacy,c=e._decorator,r=e.Button}],execute:function(){var a,u,s,p,d,h,f;o._RF.push({},"a1b2cPU5fZHiaASNFZ4mrwE","UIButton",void 0);var y=c.ccclass,b=c.property;e("UIButton",(a=y("UIButton"),u=b({min:0,max:1,slide:!0,step:.01}),a(((f=function(e){function n(){for(var n,t=arguments.length,o=new Array(t),c=0;c<t;c++)o[c]=arguments[c];return n=e.call.apply(e,[this].concat(o))||this,i(n,"clickSoundEnabled",d,l(n)),i(n,"clickVolume",h,l(n)),n}t(n,e),n.setClickSoundPlayer=function(e){n.clickSoundPlayer=e};var o=n.prototype;return o.onEnable=function(){e.prototype.onEnable.call(this),this.node.on(r.EventType.CLICK,this.handleClick,this)},o.onDisable=function(){this.node.off(r.EventType.CLICK,this.handleClick,this),e.prototype.onDisable.call(this)},o.handleClick=function(){this.clickSoundEnabled&&this.interactable&&(null==n.clickSoundPlayer||n.clickSoundPlayer(this.clickVolume))},n}(r)).clickSoundPlayer=null,d=n((p=f).prototype,"clickSoundEnabled",[b],{configurable:!0,enumerable:!0,writable:!0,initializer:function(){return!0}}),h=n(p.prototype,"clickVolume",[u],{configurable:!0,enumerable:!0,writable:!0,initializer:function(){return.75}}),s=p))||s));o._RF.pop()}}}));
