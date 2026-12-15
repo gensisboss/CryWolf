@@ -71,7 +71,7 @@ for (const name of ['main-bg', 'hero-main', 'title-logo']) {
     preload(`assets/resources/native-assets/${uuid.slice(0, 2)}/${uuid}.png`, 'image', true);
 }
 const entry = `System.import('./index.js')`;
-const html = fs.readFileSync(index, 'utf8');
+const html = fs.readFileSync(index, 'utf8').replace('width=device-width,', 'width=device-width,viewport-fit=cover,');
 if (!html.includes(entry)) throw new Error('Unexpected Cocos entry point');
 const boot = `System.import('cc').then(function (cc) {
         cc.game.onPostBaseInitDelegate.add(function () {

@@ -217,6 +217,7 @@ export class GameApp extends Component {
         const activeScreen = this.views.currentViewName;
         this.updateViewportMetrics();
         this.configureLayerNodes();
+        if (activeScreen === 'UIGame') this.gameLogic?.layout(this.screenWidth, this.screenHeight);
         this.weatherSystem?.applyLevel(this.currentLevel + 1);
         // Do not destroy nodes with live tweens or dismiss a result on orientation changes.
         if (activeScreen === 'UIGame' && this.guideLogic?.active) {
@@ -315,6 +316,7 @@ export class GameApp extends Component {
             moves: this.moves,
         });
         this.board = this.gameLogic.board;
+        this.gameLogic.layout(this.screenWidth, this.screenHeight);
         this.weatherSystem?.applyLevel(this.currentLevel + 1);
         this.updateUndoButton();
     }

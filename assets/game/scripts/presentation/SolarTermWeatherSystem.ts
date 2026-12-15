@@ -9,7 +9,6 @@ import {
     Sprite,
     SpriteFrame,
     Texture2D,
-    tween,
     UIOpacity,
     UITransform,
     Vec3,
@@ -58,8 +57,8 @@ const FOLIAGE = {
     winter: [[48, 85, 113], [134, 190, 218], [252, 254, 255]],
 };
 
-function colorVegetation(texture: Texture2D, season: SeasonKind): boolean {
-    const image = texture.image?.data;
+function colorVegetation(texture: Texture2D, season: SeasonKind, source = texture): boolean {
+    const image = source.image?.data;
     if (typeof HTMLImageElement === 'undefined' || !(image instanceof HTMLImageElement)) return false;
     const canvas = document.createElement('canvas');
     canvas.width = texture.width;
@@ -133,7 +132,6 @@ export class SolarTermWeatherSystem extends Component {
     private hazeLayer: Node | null = null;
     private cloudLayer: Node | null = null;
     private particleLayer: Node | null = null;
-    private lightningLayer: Node | null = null;
     private cloudFrame: SpriteFrame | null = null;
     private readonly cloudOrigins: Vec3[] = [];
     private particles: WeatherParticle[] = [];
@@ -141,6 +139,17 @@ export class SolarTermWeatherSystem extends Component {
     private previewTerm = 0;
     private elapsed = 0;
     private readonly painted = new WeakMap<Texture2D, SeasonKind>();
+    private originalFrame: SpriteFrame | null = null;
+    private alternateFrame: SpriteFrame | null = null;
+    private previousBackground: Sprite | null = null;
+    private fadeFrom: SolarTermWeatherConfig | null = null;
+    private fadeTime = 0;
+
+    protected onDestroy(): void {
+        this.previousBackground?.node.destroy();
+        this.alternateFrame?.texture.destroy();
+        this.alternateFrame?.destroy();
+    }
 
     protected start(): void {
         this.ensureRootSize();
@@ -160,16 +169,30 @@ export class SolarTermWeatherSystem extends Component {
         }
         this.animateClouds();
         this.animateParticles(deltaTime);
-        this.animateLightning();
+        if (this.fadeFrom) {
+            this.fadeTime += deltaTime;
+            const t = Math.min(1, this.fadeTime / 0.25);
+            const blend = t * t * (3 - 2 * t);
+            this.drawTint(blend);
+            if (this.previousBackground?.node.active) {
+                this.previousBackground.node.getComponent(UIOpacity)!.opacity = Math.round(255 * (1 - blend));
+                if (t === 1) this.previousBackground.node.active = false;
+            }
+            if (t === 1) this.fadeFrom = null;
+        }
     }
 
     public applySolarTerm(term: number): void {
         const normalized = this.normalizeTerm(term);
+        if (this.tintLayer && this.activeConfig.term !== normalized) {
+            this.fadeFrom = this.activeConfig;
+            this.fadeTime = 0;
+        }
         this.activeConfig = TERM_CONFIGS[normalized - 1];
         this.ensureRootSize();
         this.ensureLayers();
         this.applyLandscape();
-        this.drawTint();
+        this.drawTint(this.fadeFrom ? 0 : 1);
         this.buildClouds();
         this.buildParticles();
     }
@@ -201,8 +224,48 @@ export class SolarTermWeatherSystem extends Component {
             if (!(texture instanceof Texture2D) || this.painted.get(texture) === season) return;
             if (colorVegetation(texture, season)) this.painted.set(texture, season);
         };
-        paint(this.node.parent?.getChildByName('Background')?.getComponent(Sprite)?.spriteFrame);
+        const background = this.node.parent?.getChildByName('Background')?.getComponent(Sprite);
+        if (background?.spriteFrame) {
+            if (!this.originalFrame) {
+                this.originalFrame = background.spriteFrame;
+                paint(this.originalFrame);
+            } else if (this.painted.get(background.spriteFrame.texture as Texture2D) !== season) {
+                this.swapBackground(background, season);
+            }
+        }
         for (let i = 1; i <= 12; i++) paint(resources.get(`art/grass-tile-${i}/spriteFrame`, SpriteFrame));
+    }
+
+    private swapBackground(background: Sprite, season: SeasonKind): void {
+        const source = this.originalFrame!.texture;
+        if (!(source instanceof Texture2D)) return;
+        if (!this.alternateFrame) {
+            const texture = new Texture2D();
+            texture.reset({ width: source.width, height: source.height });
+            this.alternateFrame = new SpriteFrame();
+            this.alternateFrame.texture = texture;
+            this.alternateFrame.packable = false;
+            const layer = new Node('PreviousBackground');
+            layer.layer = background.node.layer;
+            background.node.addChild(layer);
+            const parent = background.node.getComponent(UITransform)!;
+            const transform = layer.addComponent(UITransform);
+            transform.setAnchorPoint(parent.anchorPoint);
+            transform.setContentSize(parent.contentSize);
+            this.previousBackground = layer.addComponent(Sprite);
+            this.previousBackground.sizeMode = Sprite.SizeMode.CUSTOM;
+            layer.addComponent(UIOpacity);
+        }
+        // Paint the hidden buffer first, then fade the old frame over the opaque new one.
+        const next = background.spriteFrame === this.originalFrame ? this.alternateFrame : this.originalFrame!;
+        const target = next.texture as Texture2D;
+        if (this.painted.get(target) !== season && !colorVegetation(target, season, source)) return;
+        this.painted.set(target, season);
+        const previous = this.previousBackground!;
+        previous.spriteFrame = background.spriteFrame;
+        previous.node.getComponent(UIOpacity)!.opacity = 255;
+        previous.node.active = !!this.fadeFrom;
+        background.spriteFrame = next;
     }
 
     private ensureLayers(): void {
@@ -214,7 +277,6 @@ export class SolarTermWeatherSystem extends Component {
         this.particleLayer = this.ensureLayer('WeatherParticles', canvas);
         this.particleLayer.setScale(this.node.scale);
         this.particleLayer.setSiblingIndex(canvas.children.length - 1);
-        this.lightningLayer = this.ensureLayer('WeatherLightning');
     }
 
     private ensureLayer(name: string, parent = this.node): Node {
@@ -242,24 +304,17 @@ export class SolarTermWeatherSystem extends Component {
         });
     }
 
-    private drawTint(): void {
+    private drawTint(blend: number): void {
         const rootTransform = this.node.getComponent(UITransform)!;
-        const tint = this.activeConfig.tint.clone();
-        const haze = this.activeConfig.haze.clone();
+        const from = this.fadeFrom ?? this.activeConfig;
+        const tint = Color.lerp(new Color(), from.tint, this.activeConfig.tint, blend);
+        const haze = Color.lerp(new Color(), from.haze, this.activeConfig.haze, blend);
         tint.a = Math.round(tint.a * 0.5);
         haze.a = Math.round(haze.a * 0.55);
         this.drawFullRect(this.tintLayer!, rootTransform.width, rootTransform.height, tint);
         this.drawFullRect(this.hazeLayer!, rootTransform.width, rootTransform.height, haze);
         const hazeOpacity = this.hazeLayer!.getComponent(UIOpacity) ?? this.hazeLayer!.addComponent(UIOpacity);
-        hazeOpacity.opacity = this.activeConfig.weather === 'sunny' ? 150 : 220;
-        this.lightningLayer!.active = this.activeConfig.weather === 'storm';
-        if (this.activeConfig.weather === 'storm') {
-            const flash = this.ensureLayer('WeatherLightning');
-            this.drawFullRect(flash, rootTransform.width, rootTransform.height, new Color(230, 246, 255, 255));
-            const opacity = flash.getComponent(UIOpacity) ?? flash.addComponent(UIOpacity);
-            opacity.opacity = 0;
-            this.lightningLayer = flash;
-        }
+        hazeOpacity.opacity = this.lerp(from.weather === 'sunny' ? 150 : 220, this.activeConfig.weather === 'sunny' ? 150 : 220, blend);
     }
 
     private drawFullRect(node: Node, width: number, height: number, color: Color): void {
@@ -380,20 +435,6 @@ export class SolarTermWeatherSystem extends Component {
             if (config.weather === 'leaf') {
                 particle.node.eulerAngles = new Vec3(0, 0, Math.sin(this.elapsed * 2 + particle.variant) * 18);
             }
-        }
-    }
-
-    private animateLightning(): void {
-        if (this.activeConfig.weather !== 'storm' || !this.lightningLayer) return;
-        const opacity = this.lightningLayer.getComponent(UIOpacity);
-        if (!opacity || opacity.opacity > 0) return;
-        const phase = (this.elapsed + this.activeConfig.term * 0.37) % 5.8;
-        if (phase < 0.025) {
-            opacity.opacity = 0;
-            tween(opacity)
-                .to(0.035, { opacity: 150 })
-                .to(0.09, { opacity: 0 })
-                .start();
         }
     }
 

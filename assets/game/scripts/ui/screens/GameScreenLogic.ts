@@ -71,6 +71,10 @@ export class GameScreenLogic extends UiLogicBase {
         this.updateHud(options.state, options.moves);
     }
 
+    public layout(width: number, height: number): void {
+        this.ui.layout(width, height);
+    }
+
     public dispose(): void {
         this.disposeBoard();
     }
