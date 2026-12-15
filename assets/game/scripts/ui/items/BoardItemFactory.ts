@@ -1,7 +1,7 @@
-import { game, instantiate, Node, Prefab, Rect, resources, Size, Sprite, SpriteFrame, UIOpacity, UITransform } from 'cc';
+import { game, instantiate, Node, Prefab, Rect, resources, Sprite, SpriteFrame, UIOpacity, UITransform } from 'cc';
 import { getTileKind, TileKind } from '../../domain/EntityCatalog';
 import { AssetCatalog } from '../../presentation/AssetCatalog';
-import { createSprite, createUiNode } from '../UiFactory';
+import { createUiNode } from '../UiFactory';
 import { BoardItemUI } from './BoardItemUI';
 import { BoardItemLogic } from './BoardItemLogic';
 
@@ -61,28 +61,26 @@ export class BoardItemFactory {
         new BoardItemLogic(ui).apply(frame, width, height, x, y, name);
         if (kind === 'obstacle' && (frame === this.assets.get('obstacle') ||
             frame === this.assets.get('summerPond') || frame === this.assets.get('autumnPond'))) {
-            this.addWaves(root, width, height);
+            this.driftPond(ui.sprite, frame);
         }
         return root;
     }
 
-    private addWaves(root: Node, width: number, height: number): void {
-        const texture = this.assets.get('waves').texture;
-        const period = texture.width / 2;
+    private driftPond(sprite: Sprite, source: SpriteFrame): void {
+        // Keep the catalog frame static for menus. Only the board samples across the texture edges.
         const frame = new SpriteFrame();
         frame.packable = false;
-        frame.texture = texture;
-        frame.originalSize = new Size(period, texture.height);
-        const window = new Rect(0, 0, period, texture.height);
-        frame.rect = window;
-        const sprite = createSprite(root, 'Waves', frame, width, height).getComponent(Sprite)!;
-        // Shared clock keeps adjacent cells in phase, including after undo.
-        sprite.schedule(() => {
-            window.x = (game.totalTime % 8500) / 8500 * period;
+        frame.texture = source.texture;
+        const window = new Rect(0, 0, source.texture.width, source.texture.height);
+        sprite.spriteFrame = frame;
+        const update = () => {
+            window.x = Math.sin(game.totalTime * 2 * Math.PI / 12000) * window.width * 0.08;
             frame.rect = window;
             sprite.markForUpdateRenderData();
-        });
-        root.once(Node.EventType.NODE_DESTROYED, () => frame.destroy());
+        };
+        update();
+        sprite.schedule(update);
+        sprite.node.once(Node.EventType.NODE_DESTROYED, () => frame.destroy());
     }
 
     private createItemRoot(parent: Node, kind: Exclude<TileKind, 'clear'>): Node {

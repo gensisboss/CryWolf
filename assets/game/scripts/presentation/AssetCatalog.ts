@@ -50,7 +50,6 @@ const FILES = {
     summerTree: 'tree-summer',
     autumnTree: 'tree-autumn',
     winterTree: 'tree-winter',
-    waves: 'pond-waves',
     box: 'box',
     box2: 'box-2',
     box3: 'box-3',
@@ -116,7 +115,6 @@ export class AssetCatalog {
         const entries = Object.entries(FILES) as Array<[AssetKey, string]>;
         const frames = await Promise.all(entries.map(([, file]) => loadSpriteFrame(file)));
         entries.forEach(([key], index) => this.frames.set(key, frames[index]));
-        this.get('waves').packable = false;
     }
 
     public get(key: AssetKey): SpriteFrame {

@@ -232,6 +232,8 @@ function pond(i) {
             oval(x,y,r,r*.77,'#eaffff44','#edffffad',.8);
         return;
     }
+    line('M7 11 Q18 8 29 11 M34 11 H39 M62 15 Q71 12 80 15 M15 84 Q22 82 31 84 M51 90 Q64 87 74 90 M80 90 H84','#edffffaa',2.8);
+    line('M45 81 H56 M26 94 H36 M72 6 H91','#16689f55',2.5);
     if (i===0) {
         for (const [x,y,s,stems] of [[27,52,.55,[[-6,.8,-.22],[5,1,.12]]],[73,75,.46,[[0,1,.24]]]]) at(x,y,s,0,()=>{
             oval(0,1,stems.length===1?13:20,4,null,'#cbffffa0',2.2);
@@ -272,13 +274,6 @@ function obstacles() {
         begin(100,100,2.56); tree(i); save(i ? `tree-${season}` : 'obstacle-2');
         begin(100,100,2.56); pond(i); save(i ? `pond-${season}` : 'obstacle');
     }
-    // Two identical periods allow a rolling UV window without wrap sampling.
-    begin(200,100,2.56);
-    for (const x of [0,100]) at(x,0,1,0,()=>{
-        line('M7 11 Q18 8 29 11 M34 11 H39 M62 15 Q71 12 80 15 M15 84 Q22 82 31 84 M51 90 Q64 87 74 90 M80 90 H84','#edffffaa',2.8);
-        line('M45 81 H56 M26 94 H36 M72 6 H91','#16689f55',2.5);
-    });
-    save('pond-waves');
 }
 function grassBlade(x, y, s, color) {
     at(x,y,s,0,()=>shape('M-8 -4 Q-4 -5 -2 -1 L-3 -9 Q2 -8 2 -2 Q6 -7 9 -5 L4 1 L-5 1Z',color));
