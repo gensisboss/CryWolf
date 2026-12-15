@@ -29,7 +29,7 @@ import { MainScreenLogic } from './screens/MainScreenLogic';
 import { GameScreenUI } from './screens/GameScreenUI';
 import { GameScreenLogic } from './screens/GameScreenLogic';
 import { EditorScreenUI } from './screens/EditorScreenUI';
-import { EditorScreenLogic } from './screens/EditorScreenLogic';
+import { EDITOR_GROUPS, EditorScreenLogic } from './screens/EditorScreenLogic';
 import { ResultModalUI } from './popups/ResultModalUI';
 import { ResultAnimation, ResultModalLogic } from './popups/ResultModalLogic';
 import { GuideScreenUI } from './screens/GuideScreenUI';
@@ -119,21 +119,24 @@ export class GameApp extends Component {
 
             this.mainLogic = new MainScreenLogic(new MainScreenUI(main), {
                 onStart: () => void this.startMainGame(),
-                onOpenEditor: () => this.showEditorScreen(),
+                onOpenEditor: () => void this.openEditor(),
             });
             this.mainLogic.bind(this.sounds, this.store.loadMaxCompletedLevels());
-            void this.sounds.load();
+            const boardReady = this.repository.loadLevels().then(async levels => {
+                if (!levels.length) throw new Error('No playable levels found');
+                const index = Math.min(this.store.loadMaxCompletedLevels(), levels.length - 1);
+                await this.assets.loadBoard(levels[index].map, index);
+                return levels;
+            });
             const [levels, guides] = await Promise.all([
-                this.repository.loadLevels(),
+                boardReady,
                 this.repository.loadGuides(),
                 this.views.load(),
-                this.assets.load(),
                 this.items.load(),
             ]);
             if (!this.isValid) return;
             this.levels = levels;
             this.guides = guides;
-            if (this.levels.length === 0) throw new Error('No playable levels found');
 
             this.maxCompletedLevels = Math.min(this.store.loadMaxCompletedLevels(), this.levels.length);
             this.maxUnlockedLevel = Math.min(this.maxCompletedLevels, this.levels.length - 1);
@@ -142,7 +145,8 @@ export class GameApp extends Component {
             this.seenGuideLevels = this.store.loadSeenGuideLevels();
             this.state = createInitialState(this.levels[this.currentLevel]);
             this.mainLogic.ready(this.maxCompletedLevels, this.levels.length);
-            this.sounds.playMusic();
+            void this.sounds.load();
+            void this.prepareResults().catch(error => console.warn('Result preload failed', error));
         } catch (error) {
             console.error('[GameApp] boot failed', error);
             this.showBootError(error instanceof Error ? error.message : String(error));
@@ -401,21 +405,38 @@ export class GameApp extends Component {
         this.closeGuide(false);
         try {
             await LoadingTransition.run(async () => {
-                this.currentLevel = index;
                 const level = this.progressTracking ? this.levels[index] : this.playtestLevel;
+                if (level) await this.assets.loadBoard(level.map, index);
+                this.currentLevel = index;
                 if (level) this.state = createInitialState(level);
                 this.history = [];
                 this.moves = 0;
                 this.buildGameScreen();
                 await new Promise<void>((resolve) => this.scheduleOnce(resolve));
             });
+        } catch (error) {
+            console.error('Level load failed', error);
+            this.gameLogic?.setMessage('关卡加载失败，请重试');
         } finally {
             this.isTransitioning = false;
         }
         this.maybeShowGuide();
     }
 
-    private showResultModal(showNext: boolean, result: ResultAnimation): void {
+    private async prepareResults(): Promise<void> {
+        await Promise.all([this.views.loadOne('UIResultModal'), this.assets.load(['heroWin', 'heroLose'])]);
+    }
+
+    private async showResultModal(showNext: boolean, result: ResultAnimation): Promise<void> {
+        const state = this.state;
+        try {
+            await Promise.all([this.views.loadOne('UIResultModal'), this.assets.load([result === 'win' ? 'heroWin' : 'heroLose'])]);
+        } catch (error) {
+            if (this.state === state) this.gameLogic?.setMessage('结算加载失败，请重试');
+            console.error(error);
+            return;
+        }
+        if (!this.isValid || this.state !== state || this.isTransitioning) return;
         this.closeModal();
         const root = this.views.show('UIResultModal', this.screenWidth, this.screenHeight);
         const ui = new ResultModalUI(root);
@@ -512,6 +533,27 @@ export class GameApp extends Component {
         this.gameLogic.updateHud(this.state, --this.moves);
         this.isMoving = false;
         this.updateUndoButton();
+    }
+
+    private async openEditor(): Promise<void> {
+        if (this.isTransitioning || !this.levels.length || this.maxCompletedLevels < this.levels.length) return;
+        this.isTransitioning = true;
+        this.mainLogic?.setStatus('正在打开编辑器…');
+        try {
+            const palette = EDITOR_GROUPS.map(group => group.tools.map(tool => tool.id));
+            await Promise.all([
+                this.views.loadOne('UIEditor'),
+                this.assets.loadBoard(palette, this.currentLevel),
+                this.assets.load(['undoButton']),
+            ]);
+        } catch (error) {
+            console.error(error);
+            this.mainLogic?.setStatus('编辑器加载失败，请重试');
+            return;
+        } finally {
+            this.isTransitioning = false;
+        }
+        if (this.isValid) this.showEditorScreen();
     }
 
     private showEditorScreen(): void {

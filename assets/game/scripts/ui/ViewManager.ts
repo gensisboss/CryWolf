@@ -52,7 +52,7 @@ export class ViewManager {
     public async load(): Promise<void> {
         const keys = Object.keys(this.catalog).filter((key) => {
             const def = this.catalog[key];
-            return !!def.path && !def.sceneResident;
+            return !!def.path && !def.sceneResident && key !== 'UIResultModal' && key !== 'UIEditor';
         });
         await Promise.all(keys.map((key) => this.loadOne(key)));
     }

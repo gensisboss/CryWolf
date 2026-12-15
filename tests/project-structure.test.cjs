@@ -306,6 +306,17 @@ test('Main scene owns layer nodes; ViewManager owns UI prefab catalog', () => {
 });
 
 
+test('editor is only offered after completing the campaign and loads on demand', () => {
+    const ui = path.join(projectRoot, 'assets/game/scripts/ui');
+    const menu = fs.readFileSync(path.join(ui, 'screens/MainScreenLogic.ts'), 'utf8');
+    const app = fs.readFileSync(path.join(ui, 'GameApp.ts'), 'utf8');
+    const views = fs.readFileSync(path.join(ui, 'ViewManager.ts'), 'utf8');
+    assert.match(menu, /editorButton.active = total > 0 && completed >= total/);
+    assert.match(views, /key !== 'UIEditor'/);
+    assert.match(app, /private async openEditor[\s\S]*maxCompletedLevels < this.levels.length[\s\S]*loadOne\('UIEditor'\)/);
+    assert.doesNotMatch(app.slice(app.indexOf('private async boot'), app.indexOf('private requireLayer')), /loadOne\('UIEditor'\)/);
+});
+
 test('loading transition is globally callable with queued async operations', () => {
     const transition = fs.readFileSync(
         path.join(projectRoot, 'assets', 'game', 'scripts', 'ui', 'LoadingTransition.ts'),

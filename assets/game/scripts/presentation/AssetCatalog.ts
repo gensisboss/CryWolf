@@ -111,10 +111,23 @@ export class AssetCatalog {
 
     public constructor(private readonly levelIndex: () => number) {}
 
-    public async load(): Promise<void> {
-        const entries = Object.entries(FILES) as Array<[AssetKey, string]>;
-        const frames = await Promise.all(entries.map(([, file]) => loadSpriteFrame(file)));
-        entries.forEach(([key], index) => this.frames.set(key, frames[index]));
+    public async load(keys: Iterable<AssetKey>): Promise<void> {
+        await Promise.all(Array.from(keys, async key => {
+            if (!this.frames.has(key)) this.frames.set(key, await loadSpriteFrame(FILES[key]));
+        }));
+    }
+
+    public loadBoard(map: number[][], index: number): Promise<void> {
+        const keys = new Set<AssetKey>(GRASS_TILE_KEYS);
+        for (const row of map) for (const id of row) {
+            const key = this.tileKey(id, index);
+            if (key) keys.add(key);
+        }
+        return this.load(keys);
+    }
+
+    public isLiquidPond(frame: SpriteFrame): boolean {
+        return frame === this.frames.get('obstacle') || frame === this.frames.get('summerPond') || frame === this.frames.get('autumnPond');
     }
 
     public get(key: AssetKey): SpriteFrame {
@@ -128,9 +141,14 @@ export class AssetCatalog {
     }
 
     public forTile(id: number): SpriteFrame | null {
+        const key = this.tileKey(id, this.levelIndex());
+        return key ? this.get(key) : null;
+    }
+
+    private tileKey(id: number, levelIndex: number): AssetKey | null {
         const kind = getTileKind(id);
         if (kind === 'clear') return null;
-        const season = Math.floor(this.levelIndex() / 6) % 4;
+        const season = Math.floor(levelIndex / 6) % 4;
         const variants: Record<Exclude<typeof kind, 'clear'>, readonly AssetKey[]> = {
             sheep: ['sheep', 'sheep2', 'sheep3', 'sheep4', 'sheep5'],
             wolf: ['wolf', 'wolf2', 'wolf3', 'wolf4', 'wolf5'],
@@ -142,6 +160,6 @@ export class AssetCatalog {
         const available = variants[kind];
         // Six solar terms per season. Old custom maps may contain mixed trap IDs.
         const index = kind === 'trap' ? season : getVariantIndex(id);
-        return this.get(available[index % available.length]);
+        return available[index % available.length];
     }
 }

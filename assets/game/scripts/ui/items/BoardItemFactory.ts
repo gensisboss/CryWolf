@@ -59,8 +59,7 @@ export class BoardItemFactory {
         const root = this.createItemRoot(parent, kind);
         const ui = new BoardItemUI(root);
         new BoardItemLogic(ui).apply(frame, width, height, x, y, name);
-        if (kind === 'obstacle' && (frame === this.assets.get('obstacle') ||
-            frame === this.assets.get('summerPond') || frame === this.assets.get('autumnPond'))) {
+        if (kind === 'obstacle' && this.assets.isLiquidPond(frame)) {
             this.driftPond(ui.sprite, frame);
         }
         return root;
