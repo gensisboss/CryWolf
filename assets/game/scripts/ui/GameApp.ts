@@ -109,7 +109,7 @@ export class GameApp extends Component {
                 [UiLayerLevel.Guide]: this.requireLayer(this.guideLayer, 'Guide'),
             });
             // 先亮主界面，再后台加载其余资源，避免空白闪一下。
-            this.views.prepareMainScreen(this.screenWidth, this.screenHeight);
+            const main = this.views.prepareMainScreen(this.screenWidth, this.screenHeight);
             this.sounds = new SoundManager(this.node);
             UIButton.setClickSoundPlayer((volume) => this.sounds.play('click', volume));
             if (this.transitionCloud) {
@@ -117,14 +117,20 @@ export class GameApp extends Component {
             }
             view.on('canvas-resize', this.handleCanvasResize, this);
 
-            await this.views.load();
+            this.mainLogic = new MainScreenLogic(new MainScreenUI(main), {
+                onStart: () => void this.startMainGame(),
+                onOpenEditor: () => this.showEditorScreen(),
+            });
+            this.mainLogic.bind(this.sounds, this.store.loadMaxCompletedLevels());
+            void this.sounds.load();
             const [levels, guides] = await Promise.all([
                 this.repository.loadLevels(),
                 this.repository.loadGuides(),
+                this.views.load(),
                 this.assets.load(),
                 this.items.load(),
-                this.sounds.load(),
-            ]).then(([loadedLevels, loadedGuides]) => [loadedLevels, loadedGuides] as const);
+            ]);
+            if (!this.isValid) return;
             this.levels = levels;
             this.guides = guides;
             if (this.levels.length === 0) throw new Error('No playable levels found');
@@ -135,7 +141,7 @@ export class GameApp extends Component {
             this.weatherSystem?.applyLevel(this.currentLevel + 1);
             this.seenGuideLevels = this.store.loadSeenGuideLevels();
             this.state = createInitialState(this.levels[this.currentLevel]);
-            this.showStartScreen();
+            this.mainLogic.ready(this.maxCompletedLevels, this.levels.length);
             this.sounds.playMusic();
         } catch (error) {
             console.error('[GameApp] boot failed', error);
@@ -268,19 +274,8 @@ export class GameApp extends Component {
         this.playtestLevel = null;
         this.history = [];
         this.disposeGameScreen();
-        const root = this.views.show('UIMain', this.screenWidth, this.screenHeight);
-        if (!this.mainLogic) {
-            const ui = new MainScreenUI(root);
-            this.mainLogic = new MainScreenLogic(ui, {
-                onStart: () => {
-                    void this.startMainGame();
-                },
-                onOpenEditor: () => {
-                    this.showEditorScreen();
-                },
-            });
-        }
-        this.mainLogic.bind(this.maxCompletedLevels, this.levels.length, this.sounds);
+        this.views.show('UIMain', this.screenWidth, this.screenHeight);
+        this.mainLogic?.bind(this.sounds, this.maxCompletedLevels, this.levels.length);
     }
 
     private async startMainGame(): Promise<void> {
