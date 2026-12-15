@@ -257,7 +257,8 @@ function pond(i) {
         for(const x of [18,38]) oval(x,44,4.5,2.7,'#99db45',rim,1.6);
     });
     else if (i===2) {
-        for (const [x,y,s,a,body] of [[33,37,1,-.38,'#d97a49'],[68,64,.78,2.78,'#83908a']]) at(x,y,s,a,()=>{
+        for (const [x,y,s,body] of [[33,37,1,'#d97a49'],[68,64,-.78,'#83908a']]) at(x,y,Math.abs(s),0,()=>{
+            if (s < 0) c.scale(-1,1);
             const edge='#715949';
             shape('M-7 0 Q-13 -6 -17 -6 Q-14 0 -17 6 Q-11 5 -7 0Z',body,edge,1.5);
             shape('M-9 0 Q2 -13 13 -1 Q14 2 9 5 Q0 10 -9 0Z',body,edge,1.6);
