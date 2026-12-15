@@ -44,6 +44,13 @@ const FILES = {
     village4: 'village-4',
     obstacle: 'obstacle',
     obstacle2: 'obstacle-2',
+    summerPond: 'pond-summer',
+    autumnPond: 'pond-autumn',
+    winterPond: 'pond-winter',
+    summerTree: 'tree-summer',
+    autumnTree: 'tree-autumn',
+    winterTree: 'tree-winter',
+    waves: 'pond-waves',
     box: 'box',
     box2: 'box-2',
     box3: 'box-3',
@@ -55,6 +62,13 @@ const FILES = {
 } as const;
 
 export type AssetKey = keyof typeof FILES;
+
+const OBSTACLES = [
+    ['obstacle', 'obstacle2'],
+    ['summerPond', 'summerTree'],
+    ['autumnPond', 'autumnTree'],
+    ['winterPond', 'winterTree'],
+] as const;
 
 const GRASS_TILE_KEYS = [
     'grass1',
@@ -102,6 +116,7 @@ export class AssetCatalog {
         const entries = Object.entries(FILES) as Array<[AssetKey, string]>;
         const frames = await Promise.all(entries.map(([, file]) => loadSpriteFrame(file)));
         entries.forEach(([key], index) => this.frames.set(key, frames[index]));
+        this.get('waves').packable = false;
     }
 
     public get(key: AssetKey): SpriteFrame {
@@ -117,17 +132,18 @@ export class AssetCatalog {
     public forTile(id: number): SpriteFrame | null {
         const kind = getTileKind(id);
         if (kind === 'clear') return null;
-        const variants: Record<Exclude<typeof kind, 'clear'>, AssetKey[]> = {
+        const season = Math.floor(this.levelIndex() / 6) % 4;
+        const variants: Record<Exclude<typeof kind, 'clear'>, readonly AssetKey[]> = {
             sheep: ['sheep', 'sheep2', 'sheep3', 'sheep4', 'sheep5'],
             wolf: ['wolf', 'wolf2', 'wolf3', 'wolf4', 'wolf5'],
             village: ['village', 'village2', 'village3', 'village4'],
-            obstacle: ['obstacle', 'obstacle2'],
+            obstacle: OBSTACLES[season],
             box: ['box', 'box2', 'box3', 'box4'],
             trap: ['trap', 'trap2', 'trap3', 'trap4'],
         };
         const available = variants[kind];
         // Six solar terms per season. Old custom maps may contain mixed trap IDs.
-        const index = kind === 'trap' ? Math.floor(this.levelIndex() / 6) : getVariantIndex(id);
+        const index = kind === 'trap' ? season : getVariantIndex(id);
         return this.get(available[index % available.length]);
     }
 }

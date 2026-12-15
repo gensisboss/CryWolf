@@ -63,7 +63,12 @@ test('project uses a 1080 x 1920 adaptive portrait design resolution', () => {
 test('all runtime JSON and art resources were imported into the resources bundle', () => {
     const artDirectory = path.join(projectRoot, 'assets', 'resources', 'art');
     const pngFiles = fs.readdirSync(artDirectory).filter((name) => name.endsWith('.png'));
-    assert.equal(pngFiles.length, 61);
+    assert.equal(pngFiles.length, 68);
+    for (const season of ['summer', 'autumn', 'winter']) {
+        assert.ok(pngFiles.includes(`pond-${season}.png`));
+        assert.ok(pngFiles.includes(`tree-${season}.png`));
+    }
+    assert.ok(pngFiles.includes('pond-waves.png'));
     assert.ok(pngFiles.includes('title-logo.png'));
     assert.ok(pngFiles.includes('button-undo.png'));
     for (let index = 1; index <= 12; index += 1) {
@@ -81,6 +86,11 @@ test('all runtime JSON and art resources were imported into the resources bundle
         const frame = Object.values(meta.subMetas).find(item => item.importer === 'sprite-frame').userData;
         assert.equal(frame.rawWidth, png.readUInt32BE(16), `${name} sprite width`);
         assert.equal(frame.rawHeight, png.readUInt32BE(20), `${name} sprite height`);
+        if (name === 'pond-waves.png') assert.equal(frame.rawWidth, 2 * frame.rawHeight);
+        else if (name === 'obstacle.png' || name.startsWith('pond-')) {
+            assert.equal(frame.width, frame.rawWidth, `${name} full width`);
+            assert.equal(frame.height, frame.rawHeight, `${name} full height`);
+        }
     });
     ['levels.json', 'guides.json'].forEach((name) => {
         const file = path.join(projectRoot, 'assets', 'resources', 'data', name);

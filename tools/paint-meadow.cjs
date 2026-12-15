@@ -146,18 +146,42 @@ function wolf(i = 0, grin = false) {
     if (i === 4) oval(13,35,4.5,5.5,null,honey,2.2);
 }
 
-function tree() {
+function tree(i) {
     oval(53,85,41,11,'#41673465');
     shape('M41 59 L60 56 Q57 84 71 88 L54 87 L49 92 L29 89 Q43 83 41 59Z','#925134','#483028',3.6);
     line('M46 75 L43 84','#fda955',4);
-    const edge = '#28442d';
-    shape('M19 44 Q10 24 32 23 Q45 -6 65 19 Q87 15 84 38 Q105 52 87 66 Q84 80 60 74 Q37 88 23 73 Q-7 67 19 44Z','#36864c',edge,4);
-    shape('M18 46 C15 32 24 25 34 25 Q48 0 65 21 Q82 20 81 39 Q99 52 78 62 Q70 64 61 60 Q46 78 31 62 Q8 70 16 52Z','#78b841');
-    shape('M21 43 Q20 25 35 27 Q43 7 62 19 Q74 32 56 38 Q47 54 32 45 Q19 55 21 43Z','#afdb48');
-    line('M32 34 Q33 30 38 30 M44 23 Q49 18 55 21','#ebf980',4);
-    line('M18 44 Q26 48 33 40 M44 53 Q54 57 60 47 M68 36 Q70 43 81 40 M68 60 Q77 65 84 56','#48893b',2.3);
-    for (const [x,y] of [[29,51],[62,30],[53,61]]) {
-        oval(x,y,4.7,5,'#fb6338','#74332b',1.9); oval(x-1,y-2,1.7,1.4,'#ffeda6');
+    if (i===3) {
+        oval(50,90,34,6,'#def6ff','#80b5d6',1.8);
+        const branches='M49 81 Q55 61 46 39 L49 17 M48 44 L30 28 L26 17 M48 64 L23 52 L16 37 M23 52 L10 51 M51 55 L73 36 L76 19 M71 38 L87 32 M49 68 L77 59 L88 48';
+        line(branches,'#49313b',10); line(branches,'#a46142',5);
+        for (const [x,y,w] of [[23,46,17],[77,30,15],[41,29,11],[73,55,12],[47,12,8]]) {
+            oval(x,y,w,6,'#b4dcfa','#6183a6',1.4); oval(x,y-2,w-1,5,'#fff');
+        }
+        star(60,27,4); star(26,68,5); return;
+    }
+    const [edge,shade,mid,light,shine,stroke] = [
+        ['#345034','#579942','#9ad950','#cdf475','#faffae','#72ac39'],
+        ['#204733','#147555','#32ae56','#86d942','#d8fa81','#228246'],
+        ['#723525','#bd5020','#f89525','#ffd34d','#fff388','#db641f'],
+    ][i];
+    shape('M19 44 Q10 24 32 23 Q45 -6 65 19 Q87 15 84 38 Q105 52 87 66 Q84 80 60 74 Q37 88 23 73 Q-7 67 19 44Z',shade,edge,4);
+    shape('M18 46 C15 32 24 25 34 25 Q48 0 65 21 Q82 20 81 39 Q99 52 78 62 Q70 64 61 60 Q46 78 31 62 Q8 70 16 52Z',mid);
+    shape('M21 43 Q20 25 35 27 Q43 7 62 19 Q74 32 56 38 Q47 54 32 45 Q19 55 21 43Z',light);
+    line('M32 34 Q33 30 38 30 M44 23 Q49 18 55 21',shine,4);
+    line('M18 44 Q26 48 33 40 M44 53 Q54 57 60 47 M68 36 Q70 43 81 40 M68 60 Q77 65 84 56',stroke,2.3);
+    if (i === 0) {
+        for (const [x,y,s] of [[26,40,1],[46,58,1.1],[65,29,1],[75,57,.7],[43,25,.65],[21,62,.62]])
+            flower(x,y,s,'#ffd7e6','#ba536b');
+    } else if (i === 1) {
+        for (const [x,y,a] of [[32,53,-.6],[61,31,-.8],[68,55,.3],[47,67,-.3],[40,39,.5]])
+            at(x,y,1,a,()=>shape('M-10 0 Q-2 -12 10 0 Q0 12 -10 0Z',light,stroke,1.6));
+    } else {
+        for (const [x,y] of [[26,53],[60,32],[52,63],[77,53]]) at(x,y,1,0,()=>{
+            oval(0,0,8,8.5,'#ed3930','#822924',2.3);
+            shape('M0 -7 Q-10 -6 -10 -13 Q-2 -15 0 -7','#93bc36','#60501b',1.6);
+            oval(-3,-3,2,2,'#ffecb8');
+        });
+        oval(19,89,7,3,mid,edge,1.5); oval(79,93,6,3,light,edge,1.5);
     }
 }
 function hut(i) {
@@ -196,17 +220,52 @@ function crate(i) {
     box(42,46,16,16,4,[honey,'#8ce2b1','#ff8068','#dcdceb'][i],ink,2.8);
 }
 const drawTrap = require('./paint-traps.cjs');
-function pond() {
-    box(1,1,98,98,13,'#3a644f','#3a644f',2);
-    box(3,5,94,92,11,'#beee9d');
-    box(3,4,94,89,11,gradient(8,92,'#247eb4','#48c4df','#7adfcd'));
-    line('M9 27 Q17 19 35 23 M54 41 Q67 37 74 40 M9 63 L24 62 M60 84 L76 81','#b4fdff',4);
-    line('M34 35 L41 34 M62 17 L77 16 M24 74 L39 74','#369bc8',3);
-    for (const [x,y,s] of [[68,61,1],[42,71,0.6],[28,31,0.5]]) at(x,y,s,0,()=>{
-        oval(0,3,18,12,'#2189a0');
-        shape('M0 0 L13 -8 C-7 -18 -29 -2 -13 8 Q16 19 18 -1Z','#9dde55','#458b5c',2);
+function pond(i) {
+    const [deep,light] = [['#309eb3','#80e6c7'],['#168bc8','#52dded'],['#3a83a4','#82ccc5'],['#65aadc','#c6f7ff']][i];
+    c.fillStyle=gradient(0,100,deep,light,deep); c.fillRect(0,0,100,100);
+    if (i===3) {
+        shape('M0 56 L56 0 H74 L0 74Z M12 100 L100 12 V19 L19 100Z M55 100 L100 55 V76 L76 100Z','#ffffff65');
+        line('M0 18 L27 27 L34 44 M27 27 L44 24 M80 100 L69 78 L81 60 M69 78 L54 71','#e3fcff',2.2);
+        star(65,24,9,'white'); star(29,71,6,'white'); return;
+    }
+    oval(27,35,20,6,null,'#ceffff85',1.8); oval(70,69,23,7,null,'#ceffff88',2);
+    if (i===0) {
+        for (const [x,y,a] of [[23,31,.3],[33,36,-.5],[66,66,-.4],[77,70,.6],[56,22,-.9],[25,78,.1]])
+            at(x,y,1,a,()=>shape('M-5 0 Q0 -6 6 -1 Q5 5 -5 0','#ffd7ec','#ca7997',1));
+    } else if (i===2) {
+        for (const [x,y,s,a] of [[27,32,1,-.4],[69,66,.86,.6],[75,23,.55,1.1]]) at(x,y,s,a,()=>{
+            shape('M0 8 L-15 0 L-9 -2 L-11 -10 L-4 -6 L0 -16 L5 -6 L12 -10 L10 -2 L16 0Z',s===1?'#ff7332':'#ffce42','#a84d27',1.8);
+            line('M0 13 V-7','#924125',1.8);
+        });
+    } else {
+        for (const [x,y,s] of [[69,70,1.3],[29,42,1.22],[24,72,.62]]) at(x,y,s,0,()=>{
+            oval(0,3,20,11,'#146d9c90');
+            shape('M0 0 L16 -7 C-8 -20 -31 1 -13 9 Q15 17 20 -1Z','#9dde55','#287549',1.8);
+        });
+        for(const a of [-1.14,1.14,-.57,.57,0]) at(69,68,1,a,()=>
+            shape('M0 0 Q-14 -8 0 -24 Q14 -8 0 0',gradient(-23,0,'#fff2f6','#ff79af'),'#be4477',1.5));
+        oval(69,66,6,3,'#ffdb48');
+        const rim='#215133';
+        oval(28,34,17,12,'#79cf3a',rim,2.4); oval(28,39,12,6,'#edff9c');
+        for(const x of [19,37]) {
+            oval(x,25,7,8,'#fffced',rim,2); oval(x,26,3.7,4.6,ink); oval(x-1,24,1.4,1.4,'white');
+            oval(x-1,36,3,1.8,'#ff9881');
+        }
+        line('M24 36 Q28 40 32 36',rim,1.7);
+    }
+}
+function obstacles() {
+    for (const [i,season] of ['spring','summer','autumn','winter'].entries()) {
+        begin(100,100,2.56); tree(i); save(i ? `tree-${season}` : 'obstacle-2');
+        begin(100,100,2.56); pond(i); save(i ? `pond-${season}` : 'obstacle');
+    }
+    // Two identical periods allow a rolling UV window without wrap sampling.
+    begin(200,100,2.56);
+    for (const x of [0,100]) at(x,0,1,0,()=>{
+        line('M7 11 Q18 8 29 11 M34 11 H39 M62 15 Q71 12 80 15 M15 84 Q22 82 31 84 M51 90 Q64 87 74 90 M80 90 H84','#edffffaa',2.8);
+        line('M45 56 H56 M26 94 H36 M72 6 H91','#16689f55',2.5);
     });
-    flower(64,55,0.87,'#ffe4ed','#b66778');
+    save('pond-waves');
 }
 function grassBlade(x, y, s, color) {
     at(x,y,s,0,()=>shape('M-8 -4 Q-4 -5 -2 -1 L-3 -9 Q2 -8 2 -2 Q6 -7 9 -5 L4 1 L-5 1Z',color));
@@ -526,6 +585,7 @@ function ui() {
 }
 
 const drawActor = require('./paint-cast.cjs');
+if (process.argv.includes('--obstacles')) return obstacles();
 const traps = [0,1,2,3].map(index => () => drawTrap(c,index));
 if (process.argv.includes('--traps')) {
     traps.forEach((draw,i)=>{
@@ -556,6 +616,5 @@ for(const [name,draw,count] of [['box',crate,4],['trap',i=>traps[i](),traps.leng
         save(name+(i||name==='grass-tile'?`-${i+1}`:''));
     }
 }
-begin(100,100,2.56);tree();save('obstacle-2');
-begin(100,100,2.56);pond();save('obstacle');
+obstacles();
 landscape();hero();logo();ui();

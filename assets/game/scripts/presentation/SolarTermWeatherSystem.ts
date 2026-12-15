@@ -202,7 +202,6 @@ export class SolarTermWeatherSystem extends Component {
             if (colorVegetation(texture, season)) this.painted.set(texture, season);
         };
         paint(this.node.parent?.getChildByName('Background')?.getComponent(Sprite)?.spriteFrame);
-        paint(resources.get('art/obstacle-2/spriteFrame', SpriteFrame));
         for (let i = 1; i <= 12; i++) paint(resources.get(`art/grass-tile-${i}/spriteFrame`, SpriteFrame));
     }
 

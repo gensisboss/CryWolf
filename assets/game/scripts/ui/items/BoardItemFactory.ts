@@ -1,7 +1,7 @@
-import { instantiate, Node, Prefab, resources, Sprite, SpriteFrame, UIOpacity, UITransform } from 'cc';
+import { game, instantiate, Node, Prefab, Rect, resources, Size, Sprite, SpriteFrame, UIOpacity, UITransform } from 'cc';
 import { getTileKind, TileKind } from '../../domain/EntityCatalog';
 import { AssetCatalog } from '../../presentation/AssetCatalog';
-import { createUiNode } from '../UiFactory';
+import { createSprite, createUiNode } from '../UiFactory';
 import { BoardItemUI } from './BoardItemUI';
 import { BoardItemLogic } from './BoardItemLogic';
 
@@ -59,7 +59,30 @@ export class BoardItemFactory {
         const root = this.createItemRoot(parent, kind);
         const ui = new BoardItemUI(root);
         new BoardItemLogic(ui).apply(frame, width, height, x, y, name);
+        if (kind === 'obstacle' && (frame === this.assets.get('obstacle') ||
+            frame === this.assets.get('summerPond') || frame === this.assets.get('autumnPond'))) {
+            this.addWaves(root, width, height);
+        }
         return root;
+    }
+
+    private addWaves(root: Node, width: number, height: number): void {
+        const texture = this.assets.get('waves').texture;
+        const period = texture.width / 2;
+        const frame = new SpriteFrame();
+        frame.packable = false;
+        frame.texture = texture;
+        frame.originalSize = new Size(period, texture.height);
+        const window = new Rect(0, 0, period, texture.height);
+        frame.rect = window;
+        const sprite = createSprite(root, 'Waves', frame, width, height).getComponent(Sprite)!;
+        // Shared clock keeps adjacent cells in phase, including after undo.
+        sprite.schedule(() => {
+            window.x = (game.totalTime % 8500) / 8500 * period;
+            frame.rect = window;
+            sprite.markForUpdateRenderData();
+        });
+        root.once(Node.EventType.NODE_DESTROYED, () => frame.destroy());
     }
 
     private createItemRoot(parent: Node, kind: Exclude<TileKind, 'clear'>): Node {
