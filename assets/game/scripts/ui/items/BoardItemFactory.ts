@@ -74,7 +74,7 @@ export class BoardItemFactory {
         const window = new Rect(0, 0, source.texture.width, source.texture.height);
         sprite.spriteFrame = frame;
         const update = () => {
-            window.x = Math.sin(game.totalTime * 2 * Math.PI / 12000) * window.width * 0.08;
+            window.x = Math.sin(game.totalTime * 2 * Math.PI / 12000) * window.width * 0.02;
             frame.rect = window;
             sprite.markForUpdateRenderData();
         };
