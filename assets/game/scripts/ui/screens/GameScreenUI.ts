@@ -48,20 +48,18 @@ export class GameScreenUI {
     public layout(width: number, height: number): void {
         const unit = typeof window === 'undefined' ? 1 : height / window.innerHeight;
         let topInset = 0;
-        let bottomInset = 0;
         if (typeof document !== 'undefined') {
             const probe = document.createElement('div');
-            probe.style.cssText = 'position:fixed;visibility:hidden;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)';
+            probe.style.cssText = 'position:fixed;visibility:hidden;padding-top:env(safe-area-inset-top)';
             document.body.appendChild(probe);
             const style = getComputedStyle(probe);
             topInset = parseFloat(style.paddingTop) || 0;
-            bottomInset = parseFloat(style.paddingBottom) || 0;
             probe.remove();
         }
         this.root.getComponent(UITransform)!.setContentSize(width, height);
         this.content.getComponent(UITransform)!.setContentSize(width, height);
         const top = height / 2 - (100 + topInset) * unit;
-        const bottom = height / 2 - (100 + bottomInset) * unit;
+        const bottom = height / 2 - 100 * unit;
         const halfBoard = this.boardHost.getComponent(UITransform)!.height / 2;
         const topHeight = this.top.getComponent(UITransform)!.height;
         const bottomHeight = this.sheepLabel.node.parent!.getComponent(UITransform)!.height;
