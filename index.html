@@ -45,8 +45,8 @@
 <link rel="preload" href="assets/internal/index.js" as="script" crossorigin>
 <link rel="preload" href="assets/internal/config.json" as="fetch" crossorigin>
 <link rel="preload" href="assets/internal/import/0f/0f7e7e66f.json" as="fetch" crossorigin>
-<link rel="preload" href="assets/main/index.js" as="script" crossorigin>
-<link rel="preload" href="assets/main/config.json" as="fetch" crossorigin>
+<link rel="preload" href="assets/main/index.0b103652cc8b.js" as="script" crossorigin>
+<link rel="preload" href="assets/main/config.0b103652cc8b.json" as="fetch" crossorigin>
 <link rel="preload" href="assets/main/import/ba/ba21476f-2866-4f81-9c4d-6e359316e448.json" as="fetch" crossorigin>
 <link rel="preload" href="assets/main/import/f8/f8a09230-709f-4cf8-9a89-18b0b4b786ca.json" as="fetch" crossorigin>
 <link rel="preload" href="assets/main/import/fd/fd8ec536-a354-4a17-9c74-4f3883c378c8.json" as="fetch" crossorigin>
@@ -76,7 +76,13 @@
 <script src="src/import-map.json" type="systemjs-importmap" charset="utf-8"> </script>
 
 <script>
-    System.import('./index.js').catch(function(err) { console.error(err); })
+    System.import('cc').then(function (cc) {
+        cc.game.onPostBaseInitDelegate.add(function () {
+            const versions = cc.settings.querySettings('assets', 'bundleVers');
+            cc.settings.overrideSettings('assets', 'bundleVers', Object.assign({}, versions, { main: '0b103652cc8b' }));
+        });
+        return System.import('./index.js');
+    }).catch(function(err) { console.error(err); })
 </script>
 
 </body>
