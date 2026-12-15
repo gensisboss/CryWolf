@@ -238,7 +238,7 @@ function pond(i) {
             for(const [dx,h,a] of stems) at(dx,0,h,a,()=>{
                 line('M0 0 Q-3 -23 1 -42','#685f51',3.5);
                 line('M0 -1 Q-3 -23 1 -42','#d7c6a1',1.45);
-                shape('M0 -31 Q-7 -35 -8 -44 L-4 -41 Q-6 -48 -2 -55 L0 -51 Q2 -59 10 -63 L8 -54 L12 -56 Q11 -48 7 -44 L11 -46 Q9 -36 0 -31Z',gradient(-62,-31,'#fbfaf6','#c9cbd0','#95969f'),'#686972',1.9);
+                shape('M0 -31 Q-7 -35 -8 -44 L-4 -41 Q-6 -48 -2 -55 L0 -51 Q2 -59 10 -63 L8 -54 L12 -56 Q11 -48 7 -44 L11 -46 Q9 -36 0 -31Z',gradient(-62,-31,'#ffe2ec','#ff91bc','#dc5288'),'#984561',1.9);
                 line('M0 -34 Q0 -46 7 -58 M0 -38 L-4 -44 M1 -42 L7 -48 M2 -47 L0 -52','#fffdf6',1.65);
             });
         });
@@ -256,6 +256,15 @@ function pond(i) {
         line('M24 36 Q28 40 32 36',rim,1.7);
         for(const x of [18,38]) oval(x,44,4.5,2.7,'#99db45',rim,1.6);
     });
+    else if (i===2) {
+        for (const [x,y,s,a,body] of [[33,37,1,-.38,'#d97a49'],[68,64,.78,2.78,'#83908a']]) at(x,y,s,a,()=>{
+            const edge='#715949';
+            shape('M-7 0 Q-13 -6 -17 -6 Q-14 0 -17 6 Q-11 5 -7 0Z',body,edge,1.5);
+            shape('M-9 0 Q2 -13 13 -1 Q14 2 9 5 Q0 10 -9 0Z',body,edge,1.6);
+            line('M-3 -2 Q1 -5 5 -3','#ffedc5',1.9);
+            oval(8,0,1.5,1.5,'#433836');
+        });
+    }
 }
 function obstacles() {
     for (const [i,season] of ['spring','summer','autumn','winter'].entries()) {
