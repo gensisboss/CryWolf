@@ -85,6 +85,31 @@ test('a surviving wolf eats one adjacent sheep after all sliding is resolved', (
     assert.equal(result.events.attacks[0].wolfKey, 'wolf-0');
 });
 
+test('losing one of two required sheep ends the turn in defeat', () => {
+    const state = createInitialState(level([[10, 40], [11, 0]], 2));
+    const result = resolveTurn(state, 'right');
+    assert.equal(result.state.sheep.length, 1);
+    assert.equal(result.state.status, 'lose');
+});
+
+test('losing one of three sheep still allows a goal of two', () => {
+    const state = createInitialState(level([[10, 40], [11, 0], [12, 0]], 2));
+    const result = resolveTurn(state, 'right');
+    assert.equal(result.state.sheep.length, 2);
+    assert.equal(result.state.status, 'playing');
+});
+
+test('escaped sheep count toward the goal after a wolf attack', () => {
+    const map = [[20, 10, 30], [50, 0, 11], [0, 0, 12]];
+    for (const goal of [2, 3]) {
+        const result = resolveTurn(createInitialState(level(map, goal)), 'left');
+        assert.equal(result.events.eaten.length, 1);
+        assert.equal(result.state.escapedSheep, 1);
+        assert.equal(result.state.sheep.length, 1);
+        assert.equal(result.state.status, goal === 2 ? 'playing' : 'lose');
+    }
+});
+
 test('wolves cannot enter villages', () => {
     const result = resolveTurn(createInitialState(level([[20, 0, 50]])), 'right');
     assert.equal(result.state.wolves[0].col, 1);

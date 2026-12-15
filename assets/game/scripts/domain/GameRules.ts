@@ -109,7 +109,7 @@ export function createInitialState(level: LevelDefinition): GameState {
 
 function getStatus(escapedSheep: number, goal: number, sheepCount: number): GameStatus {
     if (escapedSheep >= goal) return 'win';
-    if (sheepCount <= 0) return 'lose';
+    if (escapedSheep + sheepCount < goal) return 'lose';
     return 'playing';
 }
 
