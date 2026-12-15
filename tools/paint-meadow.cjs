@@ -218,7 +218,7 @@ function crate(i) {
 }
 const drawTrap = require('./paint-traps.cjs');
 function pond(i) {
-    const [deep,light] = [['#309eb3','#80e6c7'],['#168bc8','#52dded'],['#3a83a4','#82ccc5'],['#65aadc','#c6f7ff']][i];
+    const [deep,light] = [['#309eb3','#80e6c7'],['#168bc8','#52dded'],['#cbbba3','#e2d3b9'],['#65aadc','#c6f7ff']][i];
     c.fillStyle=gradient(0,100,deep,light,deep); c.fillRect(0,0,100,100);
     if (i===3) {
         const ice=c.createRadialGradient(46,54,5,46,54,67);
@@ -234,13 +234,13 @@ function pond(i) {
     }
     if (i===0) {
         for (const [x,y,s,stems] of [[27,52,.55,[[-6,.8,-.22],[5,1,.12]]],[73,75,.46,[[0,1,.24]]]]) at(x,y,s,0,()=>{
-            oval(0,1,30,5,null,'#cbffffa0',2.6);
+            oval(0,1,stems.length===1?13:20,4,null,'#cbffffa0',2.2);
             for(const [dx,h,a] of stems) at(dx,0,h,a,()=>{
-                line('M0 0 Q-2 -24 0 -47','#386c37',4.2);
-                shape('M0 -39 Q-10 -44 1 -60 Q3 -53 7 -52 L5 -49 Q9 -43 0 -39Z','#ffe4a1','#966133',2.5);
-                line('M0 -41 L2 -51','#df9c4d',2);
+                line('M0 0 Q-3 -23 1 -42','#685f51',3.5);
+                line('M0 -1 Q-3 -23 1 -42','#d7c6a1',1.45);
+                shape('M0 -31 Q-7 -35 -8 -44 L-4 -41 Q-6 -48 -2 -55 L0 -51 Q2 -59 10 -63 L8 -54 L12 -56 Q11 -48 7 -44 L11 -46 Q9 -36 0 -31Z',gradient(-62,-31,'#fbfaf6','#c9cbd0','#95969f'),'#686972',1.9);
+                line('M0 -34 Q0 -46 7 -58 M0 -38 L-4 -44 M1 -42 L7 -48 M2 -47 L0 -52','#fffdf6',1.65);
             });
-            shape('M-13 1 Q-21 -17 -32 -22 Q-15 -21 -6 -5 Q-8 -23 -13 -31 Q0 -22 1 -5 Q6 -26 16 -30 Q10 -18 9 -5 Q21 -19 33 -18 Q20 -12 13 1Z',gradient(-28,1,'#ceee5a','#62ae3e'),'#34733c',2.6);
         });
     } else if (i===1) at(22,18.5,1,0,()=>{
         oval(28,47,28,12,'#166e9488');
