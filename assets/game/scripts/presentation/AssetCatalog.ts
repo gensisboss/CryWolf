@@ -108,13 +108,24 @@ function loadSpriteFrame(file: string): Promise<SpriteFrame> {
 
 export class AssetCatalog {
     private readonly frames = new Map<AssetKey, SpriteFrame>();
+    private readonly loading = new Map<AssetKey, Promise<void>>();
 
     public constructor(private readonly levelIndex: () => number) {}
 
     public async load(keys: Iterable<AssetKey>): Promise<void> {
-        await Promise.all(Array.from(keys, async key => {
-            if (!this.frames.has(key)) this.frames.set(key, await loadSpriteFrame(FILES[key]));
-        }));
+        const pending: Promise<void>[] = [];
+        for (const key of keys) {
+            if (this.frames.has(key)) continue;
+            let request = this.loading.get(key);
+            if (!request) {
+                request = loadSpriteFrame(FILES[key]).then(frame => {
+                    this.frames.set(key, frame);
+                }).finally(() => this.loading.delete(key));
+                this.loading.set(key, request);
+            }
+            pending.push(request);
+        }
+        await Promise.all(pending);
     }
 
     public loadBoard(map: number[][], index: number): Promise<void> {

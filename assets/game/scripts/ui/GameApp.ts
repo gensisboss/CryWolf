@@ -397,6 +397,16 @@ export class GameApp extends Component {
         await this.transitionToLevel(this.currentLevel + 1);
     }
 
+    private preloadAdjacentBoards(index: number): void {
+        for (const neighbor of [index + 1, index - 1]) {
+            const level = this.levels[neighbor];
+            if (!level) continue;
+            void this.assets.loadBoard(level.map, neighbor).catch(error => {
+                console.warn('Board preload failed; retry on entry', neighbor, error);
+            });
+        }
+    }
+
     private async transitionToLevel(index: number): Promise<void> {
         if (this.isMoving || this.isTransitioning) return;
         this.isTransitioning = true;
@@ -404,14 +414,19 @@ export class GameApp extends Component {
         this.closeModal();
         this.closeGuide(false);
         try {
+            const level = this.progressTracking ? this.levels[index] : this.playtestLevel;
+            if (!level) return;
+            // Start uncached downloads while the cloud is moving in.
+            const boardReady = this.assets.loadBoard(level.map, index).then(() => null, error => ({ error }));
             await LoadingTransition.run(async () => {
-                const level = this.progressTracking ? this.levels[index] : this.playtestLevel;
-                if (level) await this.assets.loadBoard(level.map, index);
+                const failure = await boardReady;
+                if (failure) throw failure.error;
                 this.currentLevel = index;
-                if (level) this.state = createInitialState(level);
+                this.state = createInitialState(level);
                 this.history = [];
                 this.moves = 0;
                 this.buildGameScreen();
+                if (this.progressTracking) this.preloadAdjacentBoards(index);
                 await new Promise<void>((resolve) => this.scheduleOnce(resolve));
             });
         } catch (error) {
